@@ -16,6 +16,7 @@
   .menu button.actif { background: var(--brun); color: #fff; border-color: var(--brun); }
   label { display: block; font-size: .85rem; color: var(--doux); margin: 10px 0 3px; }
   input, textarea, select { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--creme2); border-radius: 8px; background: #fff; color: var(--texte); }
+  input:disabled, textarea:disabled { background: #f4efe6; color: var(--doux); }
   textarea { min-height: 70px; resize: vertical; }
   .qrzone { display: grid; place-items: center; padding: 10px 0; }
   .qrzone canvas { border-radius: 10px; }
@@ -38,29 +39,71 @@
   .etat { font-size: .85rem; color: var(--doux); text-align: center; margin-top: 6px; }
   .ph { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; margin-top: 8px; }
   .ph img { width: 70px; height: 70px; object-fit: cover; border-radius: 8px; }
+  .membre { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--creme2); }
+  .membre small { color: var(--doux); display: block; }
+  .badge { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--creme); color: var(--brun); margin-left: 6px; }
+  .badge.admin { background: var(--brun); color: #fff; }
   .ok { color: #2d7a3a; } .ko { color: #a33; }
+  .lien { background: none; border: 0; color: var(--caramel); text-decoration: underline; padding: 8px 0; display: block; margin: 6px auto 0; }
+  .qui { text-align: center; font-size: .85rem; color: #e9dcc6; margin-top: 6px; position: relative; z-index: 1; }
   @media print { body * { visibility: hidden; } #affiche, #affiche * { visibility: visible; } #affiche { position: absolute; inset: 0; } }
 </style>
 </head>
 <body>
-<header class="entete"><h1>Espace gérant</h1><p>Le Chant du café</p></header>
+<header class="entete"><h1>Espace gérant</h1><p>Le Chant du café</p><div class="qui" id="qui"></div></header>
 
+<!-- ===== Firebase pas configuré ===== -->
+<section class="vue" id="e-config">
+  <div class="bloc"><h2>Configuration à faire</h2>
+    <p>Firebase n'est pas encore branché : renseigne la configuration dans <b>firebase-config.js</b>.</p></div>
+</section>
+
+<!-- ===== Connexion ===== -->
+<section class="vue" id="e-login">
+  <div class="bloc">
+    <h2>Connexion</h2>
+    <label>E-mail</label><input id="lEmail" type="email" autocomplete="username">
+    <label>Mot de passe</label><input id="lMdp" type="password" autocomplete="current-password">
+    <button class="btn" id="btnLogin">Se connecter</button>
+    <button class="lien" id="btnOubli">Mot de passe oublié ?</button>
+    <p class="etat" id="lEtat"></p>
+  </div>
+  <div class="bloc" id="blocInit">
+    <h2>Première installation</h2>
+    <p class="note" style="margin-top:0">À faire une seule fois : crée le compte administrateur. Ensuite, c'est lui qui ajoute les modérateurs.</p>
+    <label>Ton prénom</label><input id="iNom">
+    <label>E-mail</label><input id="iEmail" type="email" autocomplete="username">
+    <label>Mot de passe (8 caractères minimum)</label><input id="iMdp" type="password" autocomplete="new-password">
+    <label>Mot de passe (encore)</label><input id="iMdp2" type="password" autocomplete="new-password">
+    <button class="btn clair" id="btnInit">Créer le compte administrateur</button>
+    <p class="etat" id="iEtat"></p>
+  </div>
+</section>
+
+<!-- ===== Compte sans accès ===== -->
+<section class="vue" id="e-refus">
+  <div class="bloc"><h2>Accès refusé</h2><p>Ce compte n'a pas (ou plus) accès à l'espace gérant. Demande à l'administrateur.</p>
+    <button class="btn clair" data-deco>Se déconnecter</button></div>
+</section>
+
+<!-- ===== Espace connecté ===== -->
+<div id="e-app" hidden>
 <nav class="menu">
   <button class="actif" data-p="fid">🎟️ Fidélité</button>
-  <button data-p="carte">✏️ Modifier la carte</button>
-  <button data-p="qr">🔳 QR de l'appli</button>
-  <button data-p="reglages">⚙️ Réglages</button>
+  <button data-p="carte">✏️ Carte</button>
+  <button data-p="equipe" data-admin>👥 Équipe</button>
+  <button data-p="qr">🔳 QR</button>
+  <button data-p="compte">👤 Mon compte</button>
 </nav>
 
-<!-- ===== FIDÉLITÉ ===== -->
 <section class="vue active" id="p-fid">
   <div class="bloc" id="fidPasCle" hidden>
     <h2>Activer la fidélité</h2>
-    <p>Ce téléphone n'a pas encore la clé de fidélité. La clé sert à signer les QR codes : sans elle, personne ne peut fabriquer de faux tampons.</p>
-    <button class="btn" id="btnCreerCle">Créer la clé et l'activer</button>
-    <button class="btn clair" id="btnImporterCle">J'ai déjà une clé (fichier de sauvegarde)</button>
-    <input type="file" id="fichierCle" accept=".json,application/json" hidden>
-    <p class="note">Pour un 2ᵉ téléphone au comptoir : sur le 1ᵉʳ, va dans Réglages → « Sauvegarder la clé », puis importe le fichier ici.</p>
+    <div id="fidPasCleAdmin">
+      <p>La clé sert à signer les QR codes des tampons : sans elle, personne ne peut fabriquer de faux tampons. Elle est gardée en sécurité dans Firebase, accessible à l'équipe seulement.</p>
+      <button class="btn" id="btnCreerCle">Créer la clé et activer la fidélité</button>
+    </div>
+    <p id="fidPasCleModo">La fidélité n'est pas encore activée. Demande à l'administrateur de l'activer.</p>
   </div>
   <div class="bloc" id="fidAvecCle" hidden>
     <h2 id="fidTitre">Donner des tampons</h2>
@@ -68,27 +111,23 @@
     <div class="qrzone"><div id="qrFid"></div><div class="barre"><i id="barre"></i></div></div>
     <p class="note" style="text-align:center" id="fidAide">Le client scanne ce code dans l'appli (onglet Fidélité). Le code change toutes les 20 secondes.</p>
     <button class="btn or" id="btnModeRec">🎁 Valider une récompense</button>
-    <p class="etat" id="cleEtat"></p>
+    <button class="btn clair" id="btnNouvelleCle" data-admin style="color:#a33">Remplacer la clé (si elle a été volée)</button>
   </div>
 </section>
 
-<!-- ===== CARTE ===== -->
 <section class="vue" id="p-carte">
-  <div class="bloc" id="carteSansGit" hidden>
-    <h2>Connexion GitHub nécessaire</h2>
-    <p>Pour publier les changements, renseigne d'abord ton jeton GitHub dans ⚙️ Réglages.</p>
-  </div>
   <div class="bloc">
     <h2>Infos du café</h2>
-    <label>Nom</label><input data-i="nom">
-    <label>Phrase d'accueil (sous le nom)</label><input data-i="slogan">
     <label>Annonce du moment (bandeau, laisser vide pour masquer)</label><input data-i="annonce" placeholder="ex : Fermé exceptionnellement lundi">
-    <label>Adresse</label><input data-i="adresse">
     <label>Horaires (une ligne par jour)</label><textarea data-i="horaires"></textarea>
-    <label>Téléphone</label><input data-i="telephone" inputmode="tel">
-    <label>Lien Instagram</label><input data-i="instagram" inputmode="url">
+    <label>Nom</label><input data-i="nom" data-admin-champ>
+    <label>Phrase d'accueil (sous le nom)</label><input data-i="slogan" data-admin-champ>
+    <label>Adresse</label><input data-i="adresse" data-admin-champ>
+    <label>Téléphone</label><input data-i="telephone" inputmode="tel" data-admin-champ>
+    <label>Lien du compte Instagram</label><input data-i="instagram" inputmode="url" data-admin-champ>
+    <p class="note" data-modo-note>Les champs grisés sont réservés à l'administrateur.</p>
   </div>
-  <div class="bloc">
+  <div class="bloc" data-admin>
     <h2>Fidélité</h2>
     <label>Nombre de tampons pour une récompense</label><input type="number" min="1" max="30" id="fNb">
     <label>Récompense</label><input id="fRec" placeholder="ex : une boisson chaude offerte">
@@ -98,11 +137,11 @@
     <div id="photos"></div>
     <button class="btn clair" id="btnPhoto">➕ Ajouter des photos</button>
     <input type="file" id="fichierPhoto" accept="image/*" multiple hidden>
-    <p class="note">Les photos sont envoyées tout de suite ; appuie ensuite sur « Publier » pour les afficher dans l'appli.</p>
+    <p class="note">Les photos sont ajoutées tout de suite dans l'appli.</p>
   </div>
   <div class="bloc">
     <h2>Publications Instagram</h2>
-    <label>Liens des publications à afficher dans l'appli (un par ligne)</label>
+    <label>Liens des publications à afficher (un par ligne)</label>
     <textarea id="postsInsta" style="min-height:110px" placeholder="https://www.instagram.com/le_chant_du_cafe/p/..."></textarea>
     <p class="note">Sur Instagram : « … » sur la publication → « Copier le lien », puis colle-le ici.</p>
   </div>
@@ -113,11 +152,28 @@
   </div>
   <div class="publier">
     <button class="btn" id="btnPublier" style="margin:0">📤 Publier les changements</button>
-    <div class="etat" id="etatPub">Aucun changement</div>
+    <div class="etat" id="etatPub">À jour</div>
   </div>
 </section>
 
-<!-- ===== QR APPLI ===== -->
+<section class="vue" id="p-equipe">
+  <div class="bloc">
+    <h2>L'équipe</h2>
+    <div id="membres"></div>
+  </div>
+  <div class="bloc">
+    <h2>Ajouter un collaborateur</h2>
+    <label>Prénom</label><input id="nNom">
+    <label>E-mail</label><input id="nEmail" type="email" autocomplete="off">
+    <label>Mot de passe provisoire (8 caractères minimum)</label><input id="nMdp" autocomplete="off">
+    <label>Rôle</label>
+    <select id="nRole"><option value="moderateur">Modérateur</option><option value="admin">Administrateur</option></select>
+    <button class="btn" id="btnAjMembre">Créer le compte</button>
+    <p class="note">Donne-lui son e-mail et le mot de passe provisoire : il pourra le changer dans « Mon compte ».</p>
+    <p class="etat" id="nEtat"></p>
+  </div>
+</section>
+
 <section class="vue" id="p-qr">
   <div class="bloc" id="affiche" style="text-align:center">
     <h2 style="font-size:1.6rem">Le Chant du café</h2>
@@ -125,124 +181,164 @@
     <div class="qrzone" id="qrAppli"></div>
     <p class="note" id="urlAppli"></p>
   </div>
-  <div style="padding:0 18px"><button class="btn" onclick="print()">🖨️ Imprimer</button></div>
+  <div style="padding:0 18px"><button class="btn" id="btnImprimer">🖨️ Imprimer</button></div>
 </section>
 
-<!-- ===== RÉGLAGES ===== -->
-<section class="vue" id="p-reglages">
+<section class="vue" id="p-compte">
   <div class="bloc">
-    <h2>Connexion GitHub</h2>
-    <p class="note" style="margin-top:0">Sert à publier la carte. Le jeton reste uniquement sur ce téléphone.</p>
-    <label>Compte</label><input id="gOwner">
-    <label>Dépôt</label><input id="gRepo">
-    <label>Jeton (fine-grained, droit « Contents : Read and write » sur ce dépôt)</label><input id="gToken" type="password" autocomplete="off">
-    <button class="btn" id="btnTestGit">Enregistrer et tester</button>
-    <p class="etat" id="etatGit"></p>
-  </div>
-  <div class="bloc">
-    <h2>Clé de fidélité</h2>
-    <button class="btn clair" id="btnSauverCle">💾 Sauvegarder la clé (fichier)</button>
-    <p class="note">Garde ce fichier en lieu sûr (pas sur Internet) : il permet de remettre la fidélité sur un nouveau téléphone.</p>
-    <button class="btn clair" id="btnNouvelleCle" style="color:#a33">Remplacer la clé</button>
-    <p class="note">À faire seulement si la clé a été perdue ou volée. Les tampons déjà gagnés par les clients sont conservés.</p>
+    <h2>Mon compte</h2>
+    <p id="moi"></p>
+    <label>Mot de passe actuel</label><input id="cAncien" type="password" autocomplete="current-password">
+    <label>Nouveau mot de passe (8 caractères minimum)</label><input id="cNouveau" type="password" autocomplete="new-password">
+    <button class="btn" id="btnMdp">Changer mon mot de passe</button>
+    <p class="etat" id="cEtat"></p>
+    <button class="btn clair" data-deco>Se déconnecter</button>
   </div>
 </section>
+</div>
 
 <div class="toast" id="toast"></div>
 
 <script src="lib/qrcode.js"></script>
+<script src="firebase-config.js"></script>
 <script src="commun.js"></script>
-<script>
+<script type="module">
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
-const DEPOT_DEFAUT = {owner: 'jcab41-sys', repo: 'chant-du-cafe'};
-let carte = null, edit = null, modifie = false;
-
+const cfg = window.FIREBASE_CONFIG;
 function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
+function ecran(id) { ['e-config', 'e-login', 'e-refus'].forEach(e => $(e).classList.toggle('active', e === id)); $('e-app').hidden = id !== 'e-app'; }
 
+// QR de l'appli (pas besoin d'être connecté)
+const urlAppli = location.origin + location.pathname.replace(/gerant\.html$/, '');
+CDC.dessinerQR($('qrAppli'), urlAppli, 280); $('urlAppli').textContent = urlAppli;
+$('btnImprimer').onclick = () => print();
+
+if (!cfg || !cfg.projectId) { ecran('e-config'); throw new Error('Firebase non configuré'); }
+
+const {initializeApp} = await import(FB + 'firebase-app.js');
+const A = await import(FB + 'firebase-auth.js');
+const F = await import(FB + 'firebase-firestore.js');
+const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app);
+
+const lireDoc = async chemin => { const s = await F.getDoc(F.doc(db, chemin)); return s.exists() ? JSON.parse(s.data().json) : null; };
+const ecrireDoc = (lot, chemin, valeur) => lot.set(F.doc(db, chemin), {json: JSON.stringify(valeur)});
+const messageErreur = e => ({
+  'auth/invalid-credential': 'E-mail ou mot de passe incorrect', 'auth/wrong-password': 'Mot de passe incorrect',
+  'auth/user-not-found': 'Compte introuvable', 'auth/email-already-in-use': 'Cet e-mail a déjà un compte',
+  'auth/weak-password': 'Mot de passe trop faible', 'auth/invalid-email': 'E-mail non valide',
+  'auth/too-many-requests': 'Trop d\'essais, réessaie dans quelques minutes', 'auth/network-request-failed': 'Pas de connexion Internet',
+  'permission-denied': 'Action non autorisée pour ton compte'
+}[e.code] || e.message);
+
+let role = null, moi = null, carte = null, edit = null, modifie = false, photosModif = new Set();
+
+// ================= Connexion =================
+document.querySelectorAll('[data-deco]').forEach(b => b.onclick = async () => { localStorage.removeItem('cdc_cle'); await A.signOut(auth); });
+$('btnLogin').onclick = async () => {
+  $('lEtat').textContent = 'Connexion…';
+  try { await A.signInWithEmailAndPassword(auth, $('lEmail').value.trim(), $('lMdp').value); $('lEtat').textContent = ''; }
+  catch (e) { $('lEtat').innerHTML = `<span class="ko">${CDC.esc(messageErreur(e))}</span>`; }
+};
+$('lMdp').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+$('btnOubli').onclick = async () => {
+  const email = $('lEmail').value.trim(); if (!email) { toast('Écris d\'abord ton e-mail'); return; }
+  try { await A.sendPasswordResetEmail(auth, email); toast('E-mail de réinitialisation envoyé', 5000); } catch (e) { toast(messageErreur(e), 5000); }
+};
+
+// Première installation : compte admin + import de la carte actuelle (carte.json)
+$('btnInit').onclick = async () => {
+  const nom = $('iNom').value.trim(), email = $('iEmail').value.trim(), mdp = $('iMdp').value;
+  if (mdp.length < 8) { $('iEtat').textContent = 'Mot de passe trop court'; return; }
+  if (mdp !== $('iMdp2').value) { $('iEtat').textContent = 'Les deux mots de passe sont différents'; return; }
+  $('iEtat').textContent = 'Création…';
+  let cred;
+  try {
+    cred = await A.createUserWithEmailAndPassword(auth, email, mdp);
+    const lot = F.writeBatch(db);
+    lot.set(F.doc(db, 'roles', cred.user.uid), {role: 'admin', nom, email});
+    lot.set(F.doc(db, 'site/init'), {json: JSON.stringify({le: new Date().toISOString(), par: email})});
+    await lot.commit();
+    const c = await (await fetch('carte.json?t=' + Date.now(), {cache: 'no-store'})).json();
+    const lot2 = F.writeBatch(db);
+    const {annonce = '', horaires = '', ...infos} = c.infos || {};
+    ecrireDoc(lot2, 'site/infos', infos); ecrireDoc(lot2, 'site/infosModo', {annonce, horaires});
+    ecrireDoc(lot2, 'site/fidelite', {tampons: c.fidelite?.tampons || 10, recompense: c.fidelite?.recompense || '', clePublique: null});
+    ecrireDoc(lot2, 'site/carte', {categories: c.categories || [], instagramPosts: c.instagramPosts || []});
+    await lot2.commit();
+    toast('Compte administrateur créé, carte importée !', 5000);
+    demarrer(cred.user);
+  } catch (e) {
+    if (cred && e.code === 'permission-denied') { try { await cred.user.delete(); } catch (x) {} $('iEtat').innerHTML = '<span class="ko">L\'installation a déjà été faite : connecte-toi avec le compte administrateur.</span>'; }
+    else $('iEtat').innerHTML = `<span class="ko">${CDC.esc(messageErreur(e))}</span>`;
+  }
+};
+
+A.onAuthStateChanged(auth, u => { if (u) demarrer(u); else { role = null; ecran('e-login'); $('qui').textContent = ''; } });
+
+async function demarrer(u) {
+  try {
+    const r = await F.getDoc(F.doc(db, 'roles', u.uid));
+    if (!r.exists()) { ecran('e-refus'); return; }
+    moi = {uid: u.uid, ...r.data()}; role = moi.role;
+  } catch (e) { ecran('e-refus'); return; }
+  const estAdmin = role === 'admin';
+  $('qui').textContent = `${moi.nom || moi.email} · ${estAdmin ? 'Administrateur' : 'Modérateur'}`;
+  $('moi').innerHTML = `${CDC.esc(moi.nom || '')} <small>${CDC.esc(moi.email)}</small><span class="badge ${estAdmin ? 'admin' : ''}">${estAdmin ? 'Administrateur' : 'Modérateur'}</span>`;
+  document.querySelectorAll('[data-admin]').forEach(el => el.hidden = !estAdmin);
+  document.querySelectorAll('[data-admin-champ]').forEach(el => el.disabled = !estAdmin);
+  document.querySelectorAll('[data-modo-note]').forEach(el => el.hidden = estAdmin);
+  ecran('e-app');
+  await chargerTout();
+  initFid();
+  if (estAdmin) chargerEquipe();
+}
+
+// ================= Menu =================
 document.querySelectorAll('.menu button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.menu button').forEach(x => x.classList.toggle('actif', x === b));
-  document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === 'p-' + b.dataset.p));
+  document.querySelectorAll('#e-app .vue').forEach(v => v.classList.toggle('active', v.id === 'p-' + b.dataset.p));
 });
 
-// ================= GitHub =================
-function git() { try { return JSON.parse(localStorage.getItem('cdc_git')) || {}; } catch (e) { return {}; } }
-function gitPret() { const g = git(); return g.owner && g.repo && g.token; }
-async function gitApi(chemin, opts = {}) {
-  const g = git();
-  const r = await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/contents/${chemin}`, {
-    ...opts, headers: {Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json'}
-  });
-  if (!r.ok && r.status !== 404) {
-    const msg = {401: 'Jeton refusé (expiré ou faux)', 403: 'Le jeton n\'a pas le droit d\'écrire', 404: 'Dépôt introuvable', 409: 'Conflit, réessaie', 422: 'Fichier modifié entre-temps, réessaie'}[r.status] || 'Erreur GitHub ' + r.status;
-    throw new Error(msg);
-  }
-  return r.status === 404 ? null : r.json();
-}
-const versB64 = s => { let b = ''; new TextEncoder().encode(s).forEach(x => b += String.fromCharCode(x)); return btoa(b); };
-const deB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
-
-async function lireCarteGit() { const f = await gitApi('carte.json'); if (!f) throw new Error('carte.json absent du dépôt'); return JSON.parse(deB64(f.content)); }
-async function ecrireFichier(chemin, b64, message) {
-  const ancien = await gitApi(chemin);
-  return gitApi(chemin, {method: 'PUT', body: JSON.stringify({message, content: b64, ...(ancien ? {sha: ancien.sha} : {})})});
-}
-async function supprimerFichier(chemin) {
-  const f = await gitApi(chemin); if (!f) return;
-  await gitApi(chemin, {method: 'DELETE', body: JSON.stringify({message: 'Suppression ' + chemin, sha: f.sha})});
+// ================= Données =================
+let fid = null;
+async function chargerTout() {
+  const [c, infos, modo, f] = await Promise.all(['site/carte', 'site/infos', 'site/infosModo', 'site/fidelite'].map(lireDoc));
+  fid = f || {tampons: 10, recompense: '', clePublique: null};
+  const ps = await F.getDocs(F.collection(db, 'photos'));
+  const photos = ps.docs.map(d => ({id: d.id, ...JSON.parse(d.data().json)})).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+  carte = {infos: {...(infos || {}), ...(modo || {})}, fidelite: fid, categories: (c && c.categories) || [], instagramPosts: (c && c.instagramPosts) || [], photos};
+  chargerEdition(carte);
 }
 
-// ================= Clé de fidélité =================
-async function clePrivee() {
-  const j = localStorage.getItem('cdc_cle'); if (!j) return null;
-  return crypto.subtle.importKey('jwk', JSON.parse(j), CDC.ALGO, false, ['sign']);
+// ================= Fidélité =================
+let mode = 'T', nombre = 1, minuteur = null, cle = null;
+const PERIODE = 20;
+const publiqueDe = jwk => ({kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y});
+async function initFid() {
+  let jwk = null;
+  try { const k = await lireDoc('site/cleFidelite'); jwk = k && k.jwk; if (jwk) localStorage.setItem('cdc_cle', JSON.stringify(jwk)); }
+  catch (e) { const s = localStorage.getItem('cdc_cle'); if (s) jwk = JSON.parse(s); }   // hors connexion : dernière clé connue
+  cle = jwk ? await crypto.subtle.importKey('jwk', jwk, CDC.ALGO, false, ['sign']) : null;
+  $('fidPasCle').hidden = !!cle; $('fidAvecCle').hidden = !cle;
+  $('fidPasCleAdmin').hidden = role !== 'admin'; $('fidPasCleModo').hidden = role === 'admin';
+  rafraichirQR();
 }
-function publiqueDe(jwk) { return {kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y}; }
-
 async function creerCle(remplacer) {
-  if (!gitPret()) { toast('Renseigne d\'abord la connexion GitHub dans Réglages', 5000); return; }
-  if (remplacer && !confirm('Remplacer la clé ? Les autres téléphones du comptoir devront importer la nouvelle.')) return;
+  if (remplacer && !confirm('Remplacer la clé ? Les QR codes déjà affichés ne marcheront plus. Les tampons des clients sont conservés.')) return;
   try {
     const paire = await crypto.subtle.generateKey(CDC.ALGO, true, ['sign', 'verify']);
     const priv = await crypto.subtle.exportKey('jwk', paire.privateKey);
-    const c = await lireCarteGit();
-    c.fidelite = c.fidelite || {tampons: 10, recompense: ''};
-    c.fidelite.clePublique = publiqueDe(priv);
-    await ecrireFichier('carte.json', versB64(JSON.stringify(c, null, 2)), 'Activation de la clé de fidélité');
-    localStorage.setItem('cdc_cle', JSON.stringify(priv));
-    carte = c; chargerEdition(c);
-    toast('Fidélité activée ! Pense à sauvegarder la clé (Réglages).', 6000);
-    initFid();
-  } catch (e) { toast(e.message, 6000); }
+    const f = (await lireDoc('site/fidelite')) || {tampons: 10, recompense: ''};
+    f.clePublique = publiqueDe(priv);
+    const lot = F.writeBatch(db);
+    ecrireDoc(lot, 'site/cleFidelite', {jwk: priv}); ecrireDoc(lot, 'site/fidelite', f);
+    await lot.commit(); fid = f; edit.fidelite.clePublique = f.clePublique;
+    toast('Fidélité activée !'); initFid();
+  } catch (e) { toast(messageErreur(e), 6000); }
 }
 $('btnCreerCle').onclick = () => creerCle(false);
 $('btnNouvelleCle').onclick = () => creerCle(true);
-$('btnImporterCle').onclick = () => $('fichierCle').click();
-$('fichierCle').onchange = async e => {
-  try {
-    const jwk = JSON.parse(await e.target.files[0].text());
-    await crypto.subtle.importKey('jwk', jwk, CDC.ALGO, false, ['sign']);
-    localStorage.setItem('cdc_cle', JSON.stringify(jwk)); toast('Clé importée'); initFid();
-  } catch (err) { toast('Fichier de clé non valide', 5000); }
-};
-$('btnSauverCle').onclick = () => {
-  const j = localStorage.getItem('cdc_cle'); if (!j) { toast('Pas de clé sur ce téléphone'); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], {type: 'application/json'}));
-  a.download = 'cle-fidelite-chant-du-cafe.json'; a.click();
-};
-
-// ================= Écran QR fidélité =================
-let mode = 'T', nombre = 1, minuteur = null, cle = null;
-const PERIODE = 20;
-async function initFid() {
-  cle = await clePrivee();
-  $('fidPasCle').hidden = !!cle; $('fidAvecCle').hidden = !cle;
-  if (!cle) return;
-  const pub = carte && carte.fidelite && carte.fidelite.clePublique, loc = publiqueDe(JSON.parse(localStorage.getItem('cdc_cle')));
-  const ok = pub && pub.x === loc.x && pub.y === loc.y;
-  $('cleEtat').innerHTML = ok ? '<span class="ok">✔ Clé de ce téléphone active dans l\'appli</span>'
-    : '<span class="ko">⚠ Cette clé ne correspond pas à celle publiée : les clients ne pourront pas scanner.</span>';
-  rafraichirQR();
-}
 async function rafraichirQR() {
   clearInterval(minuteur); if (!cle) return;
   const txt = await CDC.signer(cle, mode, mode === 'T' ? nombre : 1);
@@ -264,24 +360,24 @@ $('btnModeRec').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichirQR(); });
 
-// ================= Éditeur de la carte =================
+// ================= Éditeur =================
 function marquer() { modifie = true; $('etatPub').textContent = 'Changements non publiés'; $('etatPub').className = 'etat ko'; }
 function chargerEdition(c) {
-  edit = JSON.parse(JSON.stringify(c)); edit.infos = edit.infos || {}; edit.fidelite = edit.fidelite || {tampons: 10}; edit.photos = edit.photos || [];
+  edit = JSON.parse(JSON.stringify(c)); photosModif.clear();
   document.querySelectorAll('[data-i]').forEach(el => el.value = edit.infos[el.dataset.i] || '');
-  $('postsInsta').value = (edit.instagramPosts || []).join('\n');
   $('fNb').value = edit.fidelite.tampons || 10; $('fRec').value = edit.fidelite.recompense || '';
+  $('postsInsta').value = (edit.instagramPosts || []).join('\n');
   dessinerEditeur(); dessinerPhotos();
   modifie = false; $('etatPub').textContent = 'À jour'; $('etatPub').className = 'etat ok';
 }
 document.querySelectorAll('[data-i]').forEach(el => el.oninput = () => { edit.infos[el.dataset.i] = el.value.trim(); marquer(); });
 $('fNb').oninput = () => { edit.fidelite.tampons = Math.max(1, parseInt($('fNb').value, 10) || 10); marquer(); };
+$('fRec').oninput = () => { edit.fidelite.recompense = $('fRec').value.trim(); marquer(); };
 $('postsInsta').oninput = () => {
   edit.instagramPosts = $('postsInsta').value.split(/\s+/).map(u => u.trim()).filter(u => /^https:\/\/(www\.)?instagram\.com\//.test(u))
     .map(u => u.replace('://instagram.com', '://www.instagram.com').split('?')[0]);
   marquer();
 };
-$('fRec').oninput = () => { edit.fidelite.recompense = $('fRec').value.trim(); marquer(); };
 
 function dessinerEditeur() {
   $('editeur').innerHTML = edit.categories.map((c, ci) => `
@@ -311,7 +407,7 @@ function dessinerEditeur() {
 $('editeur').addEventListener('input', e => {
   const el = e.target, f = el.dataset.f; if (!f) return;
   const c = edit.categories[el.dataset.c];
-  if (el.dataset.a === undefined) { c[f] = el.value.trim(); if (!c[f]) delete c[f]; }
+  if (el.dataset.a === undefined) { c[f] = el.value.trim(); if (!c[f] && f !== 'titre') delete c[f]; }
   else {
     const a = c.articles[el.dataset.a];
     if (f === 'prix') a.prix = parseFloat(el.value.replace(',', '.')) || 0;
@@ -337,28 +433,27 @@ $('editeur').addEventListener('click', e => {
 });
 $('btnAjCat').onclick = () => { edit.categories.push({titre: 'Nouvelle catégorie', articles: []}); marquer(); dessinerEditeur(); };
 
-// ---- Photos ----
+// ---- Photos (enregistrées dans Firestore, réduites) ----
 function dessinerPhotos() {
   $('photos').innerHTML = edit.photos.map((p, k) => `
-    <div class="ph"><img src="${CDC.esc(p.src)}" alt="">
+    <div class="ph"><img src="${p.data}" alt="">
       <input value="${CDC.esc(p.legende || '')}" data-ph="${k}" placeholder="Légende">
       <button class="mini rouge" data-phs="${k}">✕</button></div>`).join('') || '<p class="note">Aucune photo pour l\'instant.</p>';
 }
-$('photos').addEventListener('input', e => { const k = e.target.dataset.ph; if (k !== undefined) { edit.photos[k].legende = e.target.value.trim(); marquer(); } });
+$('photos').addEventListener('input', e => { const k = e.target.dataset.ph; if (k !== undefined) { edit.photos[k].legende = e.target.value.trim(); photosModif.add(edit.photos[k].id); marquer(); } });
 $('photos').addEventListener('click', async e => {
-  const k = e.target.dataset.phs; if (k === undefined) return;
-  if (!confirm('Retirer cette photo ?')) return;
-  const [p] = edit.photos.splice(k, 1); dessinerPhotos(); marquer();
-  try { await supprimerFichier(p.src); } catch (err) {}
+  const k = e.target.dataset.phs; if (k === undefined || !confirm('Retirer cette photo ?')) return;
+  try { await F.deleteDoc(F.doc(db, 'photos', edit.photos[k].id)); edit.photos.splice(k, 1); dessinerPhotos(); toast('Photo retirée'); }
+  catch (err) { toast(messageErreur(err), 5000); }
 });
-$('btnPhoto').onclick = () => gitPret() ? $('fichierPhoto').click() : toast('Renseigne la connexion GitHub dans Réglages');
-function reduire(fichier, max = 1200) {
+$('btnPhoto').onclick = () => $('fichierPhoto').click();
+function reduire(fichier, max, qualite) {
   return new Promise((ok, ko) => {
     const img = new Image(); img.onload = () => {
       const s = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      ok(c.toDataURL('image/jpeg', 0.82).split(',')[1]); URL.revokeObjectURL(img.src);
+      ok(c.toDataURL('image/jpeg', qualite)); URL.revokeObjectURL(img.src);
     }; img.onerror = ko; img.src = URL.createObjectURL(fichier);
   });
 }
@@ -366,51 +461,87 @@ $('fichierPhoto').onchange = async e => {
   const fichiers = [...e.target.files]; e.target.value = '';
   for (const [k, f] of fichiers.entries()) {
     try {
-      $('etatPub').textContent = `Envoi photo ${k + 1}/${fichiers.length}…`;
-      const chemin = `photos/${Date.now()}-${k}.jpg`;
-      await ecrireFichier(chemin, await reduire(f), 'Ajout photo');
-      edit.photos.push({src: chemin, legende: ''}); dessinerPhotos(); marquer();
-    } catch (err) { toast('Photo non envoyée : ' + err.message, 5000); }
+      toast(`Envoi photo ${k + 1}/${fichiers.length}…`);
+      let data = await reduire(f, 1000, 0.78);
+      if (data.length > 800000) data = await reduire(f, 800, 0.65);     // limite Firestore : 1 Mo par document
+      const p = {data, legende: '', ordre: Date.now()};
+      const ref = await F.addDoc(F.collection(db, 'photos'), {json: JSON.stringify(p)});
+      edit.photos.push({id: ref.id, ...p}); dessinerPhotos();
+    } catch (err) { toast('Photo non envoyée : ' + messageErreur(err), 5000); }
   }
+  toast('Photos ajoutées');
 };
 
 // ---- Publier ----
 $('btnPublier').onclick = async () => {
-  if (!gitPret()) { toast('Renseigne la connexion GitHub dans Réglages'); return; }
-  const vides = edit.categories.flatMap(c => c.articles).filter(a => !a.nom);
-  if (vides.length) { toast('Un article n\'a pas de nom'); return; }
+  if (edit.categories.flatMap(c => c.articles).some(a => !a.nom)) { toast('Un article n\'a pas de nom'); return; }
   $('btnPublier').disabled = true; $('etatPub').textContent = 'Publication…';
   try {
-    // On garde la clé publique actuelle du dépôt (au cas où elle a changé ailleurs)
-    const enLigne = await lireCarteGit();
-    edit.fidelite.clePublique = enLigne.fidelite ? enLigne.fidelite.clePublique : edit.fidelite.clePublique;
-    await ecrireFichier('carte.json', versB64(JSON.stringify(edit, null, 2)), 'Mise à jour de la carte');
-    carte = JSON.parse(JSON.stringify(edit)); modifie = false;
-    $('etatPub').textContent = '✔ Publié ! Visible dans l\'appli d\'ici 1 à 2 minutes.'; $('etatPub').className = 'etat ok';
-  } catch (e) { $('etatPub').textContent = '✖ ' + e.message; $('etatPub').className = 'etat ko'; }
+    const lot = F.writeBatch(db), i = edit.infos;
+    ecrireDoc(lot, 'site/carte', {categories: edit.categories, instagramPosts: edit.instagramPosts || []});
+    ecrireDoc(lot, 'site/infosModo', {annonce: i.annonce || '', horaires: i.horaires || ''});
+    if (role === 'admin') {
+      ecrireDoc(lot, 'site/infos', {nom: i.nom || '', slogan: i.slogan || '', adresse: i.adresse || '', telephone: i.telephone || '', instagram: i.instagram || ''});
+      const f = (await lireDoc('site/fidelite')) || {};
+      ecrireDoc(lot, 'site/fidelite', {tampons: edit.fidelite.tampons || 10, recompense: edit.fidelite.recompense || '', clePublique: f.clePublique || null});
+    }
+    for (const p of edit.photos) if (photosModif.has(p.id))
+      lot.set(F.doc(db, 'photos', p.id), {json: JSON.stringify({data: p.data, legende: p.legende || '', ordre: p.ordre || 0})});
+    await lot.commit();
+    photosModif.clear(); modifie = false;
+    $('etatPub').textContent = '✔ Publié ! Visible tout de suite dans l\'appli.'; $('etatPub').className = 'etat ok';
+  } catch (e) { $('etatPub').textContent = '✖ ' + messageErreur(e); $('etatPub').className = 'etat ko'; }
   $('btnPublier').disabled = false;
 };
 window.addEventListener('beforeunload', e => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
 
-// ================= Réglages GitHub =================
-function remplirGit() { const g = git(); $('gOwner').value = g.owner || DEPOT_DEFAUT.owner; $('gRepo').value = g.repo || DEPOT_DEFAUT.repo; $('gToken').value = g.token || ''; }
-$('btnTestGit').onclick = async () => {
-  localStorage.setItem('cdc_git', JSON.stringify({owner: $('gOwner').value.trim(), repo: $('gRepo').value.trim(), token: $('gToken').value.trim()}));
-  $('etatGit').textContent = 'Test…';
-  try { const c = await lireCarteGit(); carte = c; chargerEdition(c); $('carteSansGit').hidden = true; initFid();
-    $('etatGit').innerHTML = '<span class="ok">✔ Connecté, carte chargée</span>'; }
-  catch (e) { $('etatGit').innerHTML = `<span class="ko">✖ ${CDC.esc(e.message)}</span>`; }
+// ================= Équipe (administrateur) =================
+async function chargerEquipe() {
+  const s = await F.getDocs(F.collection(db, 'roles'));
+  const liste = s.docs.map(d => ({uid: d.id, ...d.data()})).sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1));
+  $('membres').innerHTML = liste.map(m => `
+    <div class="membre"><div><b>${CDC.esc(m.nom || '—')}</b><span class="badge ${m.role === 'admin' ? 'admin' : ''}">${m.role === 'admin' ? 'Administrateur' : 'Modérateur'}</span><small>${CDC.esc(m.email || '')}</small></div>
+      <div>${m.uid === moi.uid ? '<small>(toi)</small>' : `
+        <button class="mini" data-role="${m.uid}">${m.role === 'admin' ? '→ Modérateur' : '→ Admin'}</button>
+        <button class="mini rouge" data-retirer="${m.uid}">Retirer</button>`}</div></div>`).join('');
+  $('membres').dataset.liste = JSON.stringify(liste);
+}
+$('membres').addEventListener('click', async e => {
+  const liste = JSON.parse($('membres').dataset.liste || '[]');
+  const uidR = e.target.dataset.role, uidX = e.target.dataset.retirer;
+  try {
+    if (uidR) { const m = liste.find(x => x.uid === uidR); await F.updateDoc(F.doc(db, 'roles', uidR), {role: m.role === 'admin' ? 'moderateur' : 'admin'}); }
+    else if (uidX) { const m = liste.find(x => x.uid === uidX); if (!confirm(`Retirer l'accès de ${m.nom || m.email} ?`)) return; await F.deleteDoc(F.doc(db, 'roles', uidX)); }
+    else return;
+    chargerEquipe(); toast('Équipe mise à jour');
+  } catch (err) { toast(messageErreur(err), 5000); }
+});
+$('btnAjMembre').onclick = async () => {
+  const nom = $('nNom').value.trim(), email = $('nEmail').value.trim(), mdp = $('nMdp').value, r = $('nRole').value;
+  if (!email || mdp.length < 8) { $('nEtat').innerHTML = '<span class="ko">E-mail et mot de passe de 8 caractères minimum</span>'; return; }
+  $('nEtat').textContent = 'Création…';
+  // Une 2e instance Firebase crée le compte sans déconnecter l'administrateur
+  const app2 = initializeApp(cfg, 'creation-' + Date.now()), auth2 = A.getAuth(app2);
+  try {
+    const cred = await A.createUserWithEmailAndPassword(auth2, email, mdp);
+    await A.signOut(auth2);
+    await F.setDoc(F.doc(db, 'roles', cred.user.uid), {role: r, nom, email});
+    $('nEtat').innerHTML = `<span class="ok">✔ Compte créé pour ${CDC.esc(nom || email)}</span>`;
+    $('nNom').value = $('nEmail').value = $('nMdp').value = '';
+    chargerEquipe();
+  } catch (e) { $('nEtat').innerHTML = `<span class="ko">${CDC.esc(messageErreur(e))}</span>`; }
 };
 
-// ================= QR de l'appli =================
-const urlAppli = location.origin + location.pathname.replace(/gerant\.html$/, '');
-CDC.dessinerQR($('qrAppli'), urlAppli, 280); $('urlAppli').textContent = urlAppli;
-
-// ================= Démarrage =================
-remplirGit(); $('carteSansGit').hidden = gitPret();
-(gitPret() ? lireCarteGit() : CDC.chargerCarte()).catch(() => CDC.chargerCarte())
-  .then(c => { carte = c; chargerEdition(c); initFid(); })
-  .catch(e => toast('Carte non chargée : ' + e.message, 6000));
+// ================= Mon compte =================
+$('btnMdp').onclick = async () => {
+  const nouveau = $('cNouveau').value; if (nouveau.length < 8) { $('cEtat').innerHTML = '<span class="ko">8 caractères minimum</span>'; return; }
+  try {
+    const u = auth.currentUser;
+    await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, $('cAncien').value));
+    await A.updatePassword(u, nouveau);
+    $('cAncien').value = $('cNouveau').value = ''; $('cEtat').innerHTML = '<span class="ok">✔ Mot de passe changé</span>';
+  } catch (e) { $('cEtat').innerHTML = `<span class="ko">${CDC.esc(messageErreur(e))}</span>`; }
+};
 </script>
 </body>
 </html>

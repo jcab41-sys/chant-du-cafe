@@ -1,24 +1,36 @@
 # Le Chant du café – appli (PWA)
 
-Appli web installable : la carte, la carte de fidélité et les infos du café.
+Appli web installable (Android et iPhone) : la carte, la carte de fidélité et les infos du café.
 
-- `index.html` : l'appli des clients (carte, fidélité, infos, photos)
-- `gerant.html` : l'espace gérant (QR fidélité, modifier la carte, photos, QR à imprimer)
-- `carte.json` : toute la carte et les infos (modifiée par l'espace gérant)
+- `index.html` : l'appli des clients (carte, fidélité, infos, photos, Instagram)
+- `gerant.html` : l'espace gérant, avec comptes (administrateur et modérateurs)
+- `firebase-config.js` : configuration Firebase (comptes et données)
+- `firestore.rules` : règles de sécurité à coller dans Firebase
+- `carte.json` : carte de départ (importée dans Firebase à la première installation, et secours si Firebase n'est pas configuré)
 
-## Mise en ligne (GitHub Pages)
-1. Créer le dépôt public **chant-du-cafe** sur le compte jcab41-sys.
-2. Y envoyer tout le contenu de ce dossier (Add file → Upload files).
-3. Settings → Pages → Source : « Deploy from a branch », branche `main`, dossier `/ (root)`.
-4. L'appli est sur https://jcab41-sys.github.io/chant-du-cafe/ (1 à 2 min après).
+Adresse : https://jcab41-sys.github.io/chant-du-cafe/
 
-## Jeton GitHub pour l'espace gérant
-GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token :
-dépôt **chant-du-cafe** uniquement, permission **Contents : Read and write**.
-Le coller dans gerant.html → Réglages. Le jeton reste sur le téléphone.
+## Rôles
+| | Administrateur | Modérateur |
+|---|---|---|
+| Carte : prix, articles, épuisé | ✔ | ✔ |
+| Annonce et horaires | ✔ | ✔ |
+| Photos et publications Instagram | ✔ | ✔ |
+| Donner des tampons / valider une récompense | ✔ | ✔ |
+| Nom, adresse, téléphone, lien Instagram | ✔ | |
+| Réglages fidélité (nombre de tampons, récompense, clé) | ✔ | |
+| Ajouter / retirer des collaborateurs | ✔ | |
+
+## Mise en place de Firebase (une seule fois)
+1. https://console.firebase.google.com → « Créer un projet » (Google Analytics inutile).
+2. Créer → Authentication → « Commencer » → Fournisseur « Adresse e-mail/Mot de passe » → Activer.
+3. Créer → Firestore Database → « Créer une base de données » → emplacement europe-west → mode production.
+4. Firestore → onglet « Règles » → coller le contenu de `firestore.rules` → Publier.
+5. Paramètres du projet (roue dentée) → « Vos applications » → icône Web `</>` → nom « Chant du café » → copier l'objet `firebaseConfig`.
+6. Coller cet objet dans `firebase-config.js` à la place de `null`.
+7. Ouvrir gerant.html → « Première installation » → créer le compte administrateur (la carte actuelle est importée).
 
 ## Fidélité
-Sur le téléphone du comptoir : gerant.html → Fidélité → « Créer la clé et l'activer ».
-Puis Réglages → « Sauvegarder la clé » (fichier à garder en lieu sûr).
-Les QR codes sont signés et changent toutes les 20 s : impossible de fabriquer de faux tampons.
+Les QR codes des tampons sont signés et changent toutes les 20 s : impossible de fabriquer de faux tampons.
+La clé de signature est gardée dans Firebase, lisible uniquement par l'équipe connectée.
 Les tampons sont gardés sur le téléphone du client.

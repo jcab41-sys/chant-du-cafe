@@ -7,10 +7,42 @@ const CDC = {
     return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   },
 
+  // Carte : depuis Firebase si configuré (avec copie locale pour le hors-ligne), sinon carte.json
   async chargerCarte() {
+    const cfg = window.FIREBASE_CONFIG;
+    if (cfg && cfg.projectId) {
+      try {
+        const c = await CDC.carteFirebase(cfg.projectId);
+        try { localStorage.setItem('cdc_carte', JSON.stringify(c)); } catch (e) {}
+        return c;
+      } catch (e) {
+        const s = localStorage.getItem('cdc_carte'); if (s) return JSON.parse(s);
+      }
+    }
     const r = await fetch('carte.json?t=' + Date.now(), {cache: 'no-store'});
     if (!r.ok) throw new Error('carte introuvable');
     return r.json();
+  },
+
+  // Chaque document Firestore contient un champ texte « json »
+  async carteFirebase(projet) {
+    const base = `https://firestore.googleapis.com/v1/projects/${projet}/databases/(default)/documents`;
+    const lire = async chemin => {
+      const r = await fetch(`${base}/${chemin}`);
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('Firebase ' + r.status);
+      return JSON.parse((await r.json()).fields.json.stringValue);
+    };
+    const [carte, infos, modo, fid] = await Promise.all(['site/carte', 'site/infos', 'site/infosModo', 'site/fidelite'].map(lire));
+    if (!carte) throw new Error('carte vide');
+    let photos = [];
+    try {
+      const r = await fetch(`${base}/photos?pageSize=100`);
+      if (r.ok) photos = ((await r.json()).documents || []).map(d => JSON.parse(d.fields.json.stringValue))
+        .sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map(p => ({src: p.data, legende: p.legende}));
+    } catch (e) {}
+    return {infos: {...(infos || {}), ...(modo || {})}, fidelite: fid || {tampons: 10},
+      categories: carte.categories || [], instagramPosts: carte.instagramPosts || [], photos};
   },
 
   // ---------- base64url ----------

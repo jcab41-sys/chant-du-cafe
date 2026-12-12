@@ -1,0 +1,35 @@
+rules_version = '2';
+// Règles de sécurité du Chant du café (à coller dans Firestore → Règles)
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function connecte() { return request.auth != null; }
+    function roleDoc() { return /databases/$(db)/documents/roles/$(request.auth.uid); }
+    function equipe() { return connecte() && exists(roleDoc()); }
+    function admin() { return equipe() && get(roleDoc()).data.role == 'admin'; }
+    function initFaite() { return exists(/databases/$(db)/documents/site/init); }
+
+    // carte, infosModo : toute l'équipe ; infos, fidelite, cleFidelite : administrateur seulement
+    match /site/{d} {
+      allow read: if d != 'cleFidelite' || equipe();
+      allow create, update: if (d in ['carte', 'infosModo'] && equipe())
+                            || (d in ['infos', 'fidelite', 'cleFidelite'] && admin())
+                            || (d == 'init' && connecte() && !initFaite()
+                                && getAfter(roleDoc()).data.role == 'admin');
+      allow delete: if false;
+    }
+
+    match /photos/{id} {
+      allow read: if true;
+      allow write: if equipe();
+    }
+
+    match /roles/{uid} {
+      allow read: if connecte() && (request.auth.uid == uid || admin());
+      // 1er administrateur : une seule fois, à la première installation
+      allow create: if (admin() && request.resource.data.role in ['admin', 'moderateur'])
+                    || (connecte() && request.auth.uid == uid && request.resource.data.role == 'admin'
+                        && !initFaite() && existsAfter(/databases/$(db)/documents/site/init));
+      allow update, delete: if admin() && uid != request.auth.uid;
+    }
+  }
+}

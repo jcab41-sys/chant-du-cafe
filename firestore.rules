@@ -23,6 +23,22 @@ service cloud.firestore {
       allow write: if equipe();
     }
 
+    // Récompenses : le client enregistre son nom et son e-mail (une seule fois par code),
+    // seule l'équipe connectée peut lire la liste
+    match /recompenses/{code} {
+      allow create: if request.resource.data.keys().hasOnly(['nom', 'email', 'carte', 'recompense', 'code', 'date'])
+                    && request.resource.data.keys().hasAll(['nom', 'email', 'carte', 'code', 'date'])
+                    && request.resource.data.nom is string && request.resource.data.nom.size() >= 2 && request.resource.data.nom.size() <= 80
+                    && request.resource.data.email is string && request.resource.data.email.size() <= 120
+                    && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+                    && request.resource.data.carte in ['C', 'S']
+                    && request.resource.data.code == code && code.size() <= 16
+                    && request.resource.data.date is timestamp
+                    && (!('recompense' in request.resource.data) || (request.resource.data.recompense is string && request.resource.data.recompense.size() <= 120));
+      allow read: if equipe();
+      allow update, delete: if false;
+    }
+
     match /roles/{uid} {
       allow read: if connecte() && (request.auth.uid == uid || admin());
       // 1er administrateur : une seule fois, à la première installation

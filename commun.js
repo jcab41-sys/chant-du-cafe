@@ -55,31 +55,63 @@ const CDC = {
     return Uint8Array.from(atob(str), c => c.charCodeAt(0));
   },
 
+  // ---------- Les deux cartes de fidélité ----------
+  // C = consommations, S = thé / café en sachet ou vrac
+  CARTES: ['C', 'S'],
+  cartesFid(f) {
+    f = f || {};
+    const def = {
+      C: {nom: 'Consommations', tampons: 10, recompense: '1 consommation offerte'},
+      S: {nom: 'Thé / café en sachet ou vrac', tampons: 10, recompense: '1 sachet de 250 g offert'}
+    };
+    const c = f.cartes || {};
+    // ancien format (une seule carte) : il devient la carte Consommations
+    if (!f.cartes && f.tampons) c.C = {tampons: f.tampons, recompense: f.recompense};
+    const res = {};
+    for (const k of CDC.CARTES) {
+      const x = c[k] || {};
+      res[k] = {nom: x.nom || def[k].nom, tampons: Math.max(1, parseInt(x.tampons, 10) || def[k].tampons), recompense: x.recompense || def[k].recompense};
+    }
+    return res;
+  },
+  autreCarte: k => k === 'C' ? 'S' : 'C',
+
   // ---------- Codes fidélité signés ----------
-  // Format du QR : CDC1|horodatage|nombre|code unique|type(T=tampon, R=récompense)|signature
+  // Format du QR : CDC2|horodatage|carte(C/S)|action(T=tampon, R=récompense, X=déplacer vers l'autre carte)|nombre|code unique|signature
   ALGO: {name: 'ECDSA', namedCurve: 'P-256'},
   SIGN: {name: 'ECDSA', hash: 'SHA-256'},
   VALIDITE_S: 120,
 
-  async signer(clePrivee, type, nombre) {
+  async signer(clePrivee, carte, action, nombre) {
     const t = Math.floor(Date.now() / 1000);
     const n = CDC.b64u(crypto.getRandomValues(new Uint8Array(6)));
-    const msg = `${t}|${nombre}|${n}|${type}`;
+    const msg = `${t}|${carte}|${action}|${nombre}|${n}`;
     const sig = await crypto.subtle.sign(CDC.SIGN, clePrivee, new TextEncoder().encode(msg));
-    return `CDC1|${msg}|${CDC.b64u(sig)}`;
+    return `CDC2|${msg}|${CDC.b64u(sig)}`;
   },
 
-  // Renvoie {type, nombre, code} si le QR est authentique et récent, sinon lève une erreur lisible
+  // Renvoie {carte, action, nombre, code} si le QR est authentique et récent, sinon lève une erreur lisible
   async verifier(texte, clePubliqueJwk) {
     const p = String(texte).trim().split('|');
-    if (p.length !== 6 || p[0] !== 'CDC1') throw new Error("Ce QR code n'est pas un code fidélité du Chant du café.");
+    if (p.length !== 7 || p[0] !== 'CDC2') throw new Error("Ce QR code n'est pas un code fidélité du Chant du café.");
     if (!clePubliqueJwk) throw new Error("La fidélité n'est pas encore activée par le café.");
-    const [, t, nombre, n, type, sig] = p;
+    const [, t, carte, action, nombre, n, sig] = p;
     const cle = await crypto.subtle.importKey('jwk', clePubliqueJwk, CDC.ALGO, false, ['verify']);
-    const ok = await crypto.subtle.verify(CDC.SIGN, cle, CDC.deb64u(sig), new TextEncoder().encode(`${t}|${nombre}|${n}|${type}`));
+    const ok = await crypto.subtle.verify(CDC.SIGN, cle, CDC.deb64u(sig), new TextEncoder().encode(`${t}|${carte}|${action}|${nombre}|${n}`));
     if (!ok) throw new Error('Code non valide.');
     if (Math.abs(Date.now() / 1000 - Number(t)) > CDC.VALIDITE_S) throw new Error('Code expiré : demande un nouveau QR code au comptoir.');
-    return {type, nombre: Math.max(1, Math.min(10, parseInt(nombre, 10) || 1)), code: n};
+    if (!CDC.CARTES.includes(carte) || !'TRX'.includes(action)) throw new Error('Code inconnu.');
+    return {carte, action, nombre: Math.max(1, Math.min(10, parseInt(nombre, 10) || 1)), code: n};
+  },
+
+  // ---------- Récompense : enregistrement nom + e-mail (suivi comptable) ----------
+  async envoyerRecompense(projet, r) {
+    const url = `https://firestore.googleapis.com/v1/projects/${projet}/databases/(default)/documents/recompenses?documentId=${encodeURIComponent(r.code)}`;
+    const corps = {fields: {nom: {stringValue: r.nom}, email: {stringValue: r.email}, carte: {stringValue: r.carte},
+      recompense: {stringValue: r.recompense}, code: {stringValue: r.code}, date: {timestampValue: r.date}}};
+    const rep = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
+    if (rep.status === 409) return;           // déjà enregistrée (sinon : on réessaiera plus tard)
+    if (!rep.ok) throw new Error('envoi ' + rep.status);
   },
 
   // ---------- Dessiner un QR code dans un élément ----------

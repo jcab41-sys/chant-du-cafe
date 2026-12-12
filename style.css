@@ -86,3 +86,11 @@ a { color: var(--caramel); }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 55; display: none; align-items: flex-end; }
 .modal.ouvert { display: flex; }
 .modal .boite { background: #fff; width: 100%; border-radius: 18px 18px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
+
+/* Deux cartes de fidélité */
+.carteFid { border-top: 6px solid var(--brun); }
+.carteS { border-top-color: #4f7a3a; }
+.carteS h2 { color: #3f6430; }
+.carteS .tampon.plein { background-color: #4f7a3a; }
+.modal .lab { display: block; font-size: .85rem; color: var(--doux); margin: 10px 0 3px; }
+.modal .champ { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--creme2); border-radius: 8px; }

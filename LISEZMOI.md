@@ -31,6 +31,9 @@ Adresse : https://jcab41-sys.github.io/chant-du-cafe/
 7. Ouvrir gerant.html → « Première installation » → créer le compte administrateur (la carte actuelle est importée).
 
 ## Fidélité
+Deux cartes : ☕ Consommations et 🫖 Thé / café en sachet ou vrac (nom, nombre de tampons et récompense réglables par l'administrateur).
+Au comptoir (onglet Fidélité de l'espace gérant) : choisir la carte, puis Tampons, Récompense ou Corriger (déplacer un tampon mis sur la mauvaise carte).
+Quand une carte est complète, le client donne son nom et son e-mail, puis scanne le code Récompense : la récompense est enregistrée pour le suivi comptable (onglet 🧾 Récompenses, export CSV).
 Les QR codes des tampons sont signés et changent toutes les 20 s : impossible de fabriquer de faux tampons.
 La clé de signature est gardée dans Firebase, lisible uniquement par l'équipe connectée.
 Les tampons sont gardés sur le téléphone du client.

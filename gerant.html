@@ -46,6 +46,18 @@
   .ok { color: #2d7a3a; } .ko { color: #a33; }
   .lien { background: none; border: 0; color: var(--caramel); text-decoration: underline; padding: 8px 0; display: block; margin: 6px auto 0; }
   .qui { text-align: center; font-size: .85rem; color: #e9dcc6; margin-top: 6px; position: relative; z-index: 1; }
+  .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 10px; }
+  .choix button { border: 2px solid var(--creme2); background: #fff; border-radius: 12px; padding: 12px 6px; font-weight: 600; color: var(--brun); }
+  .choix button.actif.C { background: var(--brun); border-color: var(--brun); color: #fff; }
+  .choix button.actif.S { background: #4f7a3a; border-color: #4f7a3a; color: #fff; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .modes button { border: 1px solid var(--creme2); background: #fff; border-radius: 10px; padding: 9px 4px; font-size: .85rem; color: var(--brun); }
+  .modes button.actif { background: var(--caramel); border-color: var(--caramel); color: #fff; }
+  #fidAvecCle.carteS { border-top: 6px solid #4f7a3a; } #fidAvecCle.carteC { border-top: 6px solid var(--brun); }
+  .bandeau { text-align: center; font-weight: 700; padding: 8px; border-radius: 10px; margin-bottom: 6px; color: #fff; }
+  .bandeau.C { background: var(--brun); } .bandeau.S { background: #4f7a3a; }
+  .rec { padding: 10px 0; border-bottom: 1px solid var(--creme2); font-size: .92rem; }
+  .rec small { color: var(--doux); }
   @media print { body * { visibility: hidden; } #affiche, #affiche * { visibility: visible; } #affiche { position: absolute; inset: 0; } }
 </style>
 </head>
@@ -91,6 +103,7 @@
 <nav class="menu">
   <button class="actif" data-p="fid">🎟️ Fidélité</button>
   <button data-p="carte">✏️ Carte</button>
+  <button data-p="recompenses">🧾 Récompenses</button>
   <button data-p="equipe" data-admin>👥 Équipe</button>
   <button data-p="qr">🔳 QR</button>
   <button data-p="compte">👤 Mon compte</button>
@@ -106,11 +119,19 @@
     <p id="fidPasCleModo">La fidélité n'est pas encore activée. Demande à l'administrateur de l'activer.</p>
   </div>
   <div class="bloc" id="fidAvecCle" hidden>
-    <h2 id="fidTitre">Donner des tampons</h2>
+    <div class="choix" id="choixCarte">
+      <button data-carte="C" class="C actif">☕ Consommations</button>
+      <button data-carte="S" class="S">🫖 Thé / café</button>
+    </div>
+    <div class="modes" id="modes">
+      <button data-mode="T" class="actif">Tampons</button>
+      <button data-mode="R">🎁 Récompense</button>
+      <button data-mode="X">↔ Corriger</button>
+    </div>
+    <div class="bandeau C" id="bandeau"></div>
     <div class="compte" id="zoneNombre"><button id="moins">−</button><b id="nombre">1</b><button id="plus">+</button></div>
     <div class="qrzone"><div id="qrFid"></div><div class="barre"><i id="barre"></i></div></div>
-    <p class="note" style="text-align:center" id="fidAide">Le client scanne ce code dans l'appli (onglet Fidélité). Le code change toutes les 20 secondes.</p>
-    <button class="btn or" id="btnModeRec">🎁 Valider une récompense</button>
+    <p class="note" style="text-align:center" id="fidAide"></p>
     <button class="btn clair" id="btnNouvelleCle" data-admin style="color:#a33">Remplacer la clé (si elle a été volée)</button>
   </div>
 </section>
@@ -128,9 +149,8 @@
     <p class="note" data-modo-note>Les champs grisés sont réservés à l'administrateur.</p>
   </div>
   <div class="bloc" data-admin>
-    <h2>Fidélité</h2>
-    <label>Nombre de tampons pour une récompense</label><input type="number" min="1" max="30" id="fNb">
-    <label>Récompense</label><input id="fRec" placeholder="ex : une boisson chaude offerte">
+    <h2>Cartes de fidélité</h2>
+    <div id="reglagesCartes"></div>
   </div>
   <div class="bloc">
     <h2>Photos</h2>
@@ -153,6 +173,20 @@
   <div class="publier">
     <button class="btn" id="btnPublier" style="margin:0">📤 Publier les changements</button>
     <div class="etat" id="etatPub">À jour</div>
+  </div>
+</section>
+
+<section class="vue" id="p-recompenses">
+  <div class="bloc">
+    <h2>Récompenses offertes</h2>
+    <p class="note" style="margin-top:0">Nom et e-mail donnés par le client au moment de la récompense, pour le suivi comptable.</p>
+    <div class="choix" id="filtreRec">
+      <button data-f="" class="C actif">Toutes</button>
+      <button data-f="mois" class="C">Ce mois-ci</button>
+    </div>
+    <div id="listeRec"><p class="note">Chargement…</p></div>
+    <button class="btn clair" id="btnCsv">⬇️ Exporter (tableur CSV)</button>
+    <button class="btn clair" id="btnRecharger">🔄 Actualiser</button>
   </div>
 </section>
 
@@ -263,7 +297,7 @@ $('btnInit').onclick = async () => {
     const lot2 = F.writeBatch(db);
     const {annonce = '', horaires = '', ...infos} = c.infos || {};
     ecrireDoc(lot2, 'site/infos', infos); ecrireDoc(lot2, 'site/infosModo', {annonce, horaires});
-    ecrireDoc(lot2, 'site/fidelite', {tampons: c.fidelite?.tampons || 10, recompense: c.fidelite?.recompense || '', clePublique: null});
+    ecrireDoc(lot2, 'site/fidelite', {cartes: CDC.cartesFid(c.fidelite), clePublique: null});
     ecrireDoc(lot2, 'site/carte', {categories: c.categories || [], instagramPosts: c.instagramPosts || []});
     await lot2.commit();
     toast('Compte administrateur créé, carte importée !', 5000);
@@ -291,6 +325,7 @@ async function demarrer(u) {
   ecran('e-app');
   await chargerTout();
   initFid();
+  chargerRecompenses();
   if (estAdmin) chargerEquipe();
 }
 
@@ -312,7 +347,7 @@ async function chargerTout() {
 }
 
 // ================= Fidélité =================
-let mode = 'T', nombre = 1, minuteur = null, cle = null;
+let mode = 'T', nombre = 1, minuteur = null, cle = null, carteSel = 'C';
 const PERIODE = 20;
 const publiqueDe = jwk => ({kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y});
 async function initFid() {
@@ -329,7 +364,8 @@ async function creerCle(remplacer) {
   try {
     const paire = await crypto.subtle.generateKey(CDC.ALGO, true, ['sign', 'verify']);
     const priv = await crypto.subtle.exportKey('jwk', paire.privateKey);
-    const f = (await lireDoc('site/fidelite')) || {tampons: 10, recompense: ''};
+    const f0 = (await lireDoc('site/fidelite')) || {};
+    const f = {cartes: CDC.cartesFid(f0)};
     f.clePublique = publiqueDe(priv);
     const lot = F.writeBatch(db);
     ecrireDoc(lot, 'site/cleFidelite', {jwk: priv}); ecrireDoc(lot, 'site/fidelite', f);
@@ -339,9 +375,24 @@ async function creerCle(remplacer) {
 }
 $('btnCreerCle').onclick = () => creerCle(false);
 $('btnNouvelleCle').onclick = () => creerCle(true);
+function majEcranFid() {
+  const R = CDC.cartesFid(fid), autre = CDC.autreCarte(carteSel);
+  document.querySelectorAll('#choixCarte button').forEach(b => b.classList.toggle('actif', b.dataset.carte === carteSel));
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('actif', b.dataset.mode === mode));
+  $('fidAvecCle').className = 'bloc carte' + carteSel;
+  $('bandeau').className = 'bandeau ' + carteSel;
+  $('zoneNombre').style.display = mode === 'R' ? 'none' : '';
+  const nb = `${nombre} tampon${nombre > 1 ? 's' : ''}`;
+  $('bandeau').textContent = mode === 'T' ? `${nb} sur la carte ${R[carteSel].nom}`
+    : mode === 'R' ? `Récompense : ${R[carteSel].recompense}`
+    : `Déplacer ${nb} : ${R[carteSel].nom} → ${R[autre].nom}`;
+  $('fidAide').textContent = mode === 'T' ? 'Le client appuie sur « Scanner le code du comptoir » et scanne ce code. Il change toutes les 20 secondes.'
+    : mode === 'R' ? 'Le client appuie sur « Utiliser ma récompense », donne son nom et son e-mail, puis scanne ce code : sa carte repart à zéro.'
+    : 'Erreur de carte : le client scanne ce code et le ou les tampons passent sur l\'autre carte.';
+}
 async function rafraichirQR() {
-  clearInterval(minuteur); if (!cle) return;
-  const txt = await CDC.signer(cle, mode, mode === 'T' ? nombre : 1);
+  clearInterval(minuteur); majEcranFid(); if (!cle) return;
+  const txt = await CDC.signer(cle, carteSel, mode, mode === 'R' ? 1 : nombre);
   CDC.dessinerQR($('qrFid'), txt, 260);
   let reste = PERIODE; const b = $('barre'); b.style.transition = 'none'; b.style.width = '100%';
   requestAnimationFrame(() => { b.style.transition = 'width 1s linear'; });
@@ -349,15 +400,8 @@ async function rafraichirQR() {
 }
 $('moins').onclick = () => { nombre = Math.max(1, nombre - 1); $('nombre').textContent = nombre; rafraichirQR(); };
 $('plus').onclick = () => { nombre = Math.min(10, nombre + 1); $('nombre').textContent = nombre; rafraichirQR(); };
-$('btnModeRec').onclick = () => {
-  mode = mode === 'T' ? 'R' : 'T';
-  $('fidTitre').textContent = mode === 'T' ? 'Donner des tampons' : 'Valider une récompense';
-  $('zoneNombre').style.display = mode === 'T' ? '' : 'none';
-  $('btnModeRec').textContent = mode === 'T' ? '🎁 Valider une récompense' : '☕ Revenir aux tampons';
-  $('fidAide').textContent = mode === 'T' ? 'Le client scanne ce code dans l\'appli (onglet Fidélité). Le code change toutes les 20 secondes.'
-    : 'Le client appuie sur « Utiliser ma récompense » et scanne ce code : sa carte repart à zéro.';
-  rafraichirQR();
-};
+$('choixCarte').onclick = e => { const k = e.target.closest('[data-carte]'); if (k) { carteSel = k.dataset.carte; rafraichirQR(); } };
+$('modes').onclick = e => { const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; nombre = 1; $('nombre').textContent = 1; rafraichirQR(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichirQR(); });
 
 // ================= Éditeur =================
@@ -365,14 +409,23 @@ function marquer() { modifie = true; $('etatPub').textContent = 'Changements non
 function chargerEdition(c) {
   edit = JSON.parse(JSON.stringify(c)); photosModif.clear();
   document.querySelectorAll('[data-i]').forEach(el => el.value = edit.infos[el.dataset.i] || '');
-  $('fNb').value = edit.fidelite.tampons || 10; $('fRec').value = edit.fidelite.recompense || '';
+  edit.fidelite.cartes = CDC.cartesFid(edit.fidelite);
+  $('reglagesCartes').innerHTML = CDC.CARTES.map(k => `
+    <div class="cat" style="margin-top:10px"><b>${k === 'C' ? '☕' : '🫖'} Carte</b>
+      <label>Nom de la carte</label><input data-fc="${k}" data-ff="nom" value="${CDC.esc(edit.fidelite.cartes[k].nom)}">
+      <label>Nombre de tampons pour la récompense</label><input type="number" min="1" max="30" data-fc="${k}" data-ff="tampons" value="${edit.fidelite.cartes[k].tampons}">
+      <label>Récompense</label><input data-fc="${k}" data-ff="recompense" value="${CDC.esc(edit.fidelite.cartes[k].recompense)}">
+    </div>`).join('');
   $('postsInsta').value = (edit.instagramPosts || []).join('\n');
   dessinerEditeur(); dessinerPhotos();
   modifie = false; $('etatPub').textContent = 'À jour'; $('etatPub').className = 'etat ok';
 }
 document.querySelectorAll('[data-i]').forEach(el => el.oninput = () => { edit.infos[el.dataset.i] = el.value.trim(); marquer(); });
-$('fNb').oninput = () => { edit.fidelite.tampons = Math.max(1, parseInt($('fNb').value, 10) || 10); marquer(); };
-$('fRec').oninput = () => { edit.fidelite.recompense = $('fRec').value.trim(); marquer(); };
+$('reglagesCartes').addEventListener('input', e => {
+  const k = e.target.dataset.fc, ch = e.target.dataset.ff; if (!k) return;
+  edit.fidelite.cartes[k][ch] = ch === 'tampons' ? Math.max(1, parseInt(e.target.value, 10) || 10) : e.target.value.trim();
+  marquer();
+});
 $('postsInsta').oninput = () => {
   edit.instagramPosts = $('postsInsta').value.split(/\s+/).map(u => u.trim()).filter(u => /^https:\/\/(www\.)?instagram\.com\//.test(u))
     .map(u => u.replace('://instagram.com', '://www.instagram.com').split('?')[0]);
@@ -483,7 +536,8 @@ $('btnPublier').onclick = async () => {
     if (role === 'admin') {
       ecrireDoc(lot, 'site/infos', {nom: i.nom || '', slogan: i.slogan || '', adresse: i.adresse || '', telephone: i.telephone || '', instagram: i.instagram || ''});
       const f = (await lireDoc('site/fidelite')) || {};
-      ecrireDoc(lot, 'site/fidelite', {tampons: edit.fidelite.tampons || 10, recompense: edit.fidelite.recompense || '', clePublique: f.clePublique || null});
+      ecrireDoc(lot, 'site/fidelite', {cartes: CDC.cartesFid(edit.fidelite), clePublique: f.clePublique || null});
+      fid = {cartes: CDC.cartesFid(edit.fidelite), clePublique: f.clePublique || null};
     }
     for (const p of edit.photos) if (photosModif.has(p.id))
       lot.set(F.doc(db, 'photos', p.id), {json: JSON.stringify({data: p.data, legende: p.legende || '', ordre: p.ordre || 0})});
@@ -494,6 +548,40 @@ $('btnPublier').onclick = async () => {
   $('btnPublier').disabled = false;
 };
 window.addEventListener('beforeunload', e => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+
+// ================= Récompenses (toute l'équipe) =================
+let recompenses = [], filtreRec = '';
+async function chargerRecompenses() {
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'recompenses'), F.orderBy('date', 'desc'), F.limit(500)));
+    recompenses = s.docs.map(d => { const x = d.data(); return {...x, date: x.date && x.date.toDate ? x.date.toDate() : new Date(x.date)}; });
+    afficherRecompenses();
+  } catch (e) { $('listeRec').innerHTML = `<p class="note ko">${CDC.esc(messageErreur(e))}</p>`; }
+}
+function recFiltrees() {
+  if (filtreRec !== 'mois') return recompenses;
+  const m = new Date(); return recompenses.filter(r => r.date.getMonth() === m.getMonth() && r.date.getFullYear() === m.getFullYear());
+}
+function afficherRecompenses() {
+  const R = CDC.cartesFid(fid), l = recFiltrees();
+  const parCarte = k => l.filter(r => r.carte === k).length;
+  $('listeRec').innerHTML = `<p class="note">${l.length} récompense${l.length > 1 ? 's' : ''} : ☕ ${parCarte('C')} · 🫖 ${parCarte('S')}</p>` +
+    (l.map(r => `<div class="rec"><b>${r.carte === 'S' ? '🫖' : '☕'} ${CDC.esc(r.recompense || R[r.carte]?.recompense || '')}</b><br>
+      ${CDC.esc(r.nom)} · <a href="mailto:${CDC.esc(r.email)}">${CDC.esc(r.email)}</a><br>
+      <small>${r.date.toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}</small></div>`).join('') || '<p class="note">Aucune récompense pour l\'instant.</p>');
+}
+$('filtreRec').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filtreRec = b.dataset.f;
+  document.querySelectorAll('#filtreRec button').forEach(x => x.classList.toggle('actif', x === b)); afficherRecompenses(); };
+$('btnRecharger').onclick = chargerRecompenses;
+$('btnCsv').onclick = () => {
+  const R = CDC.cartesFid(fid), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lignes = [['Date', 'Heure', 'Carte', 'Récompense', 'Nom', 'E-mail'].map(q).join(';')]
+    .concat(recFiltrees().map(r => [r.date.toLocaleDateString('fr-FR'), r.date.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}),
+      R[r.carte]?.nom || r.carte, r.recompense, r.nom, r.email].map(q).join(';')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lignes.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+  a.download = `recompenses-chant-du-cafe-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
 
 // ================= Équipe (administrateur) =================
 async function chargerEquipe() {

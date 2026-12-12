@@ -30,14 +30,12 @@
 
 <!-- ===== Fidélité ===== -->
 <section class="vue" id="vue-fidelite">
-  <div class="bloc">
-    <h2>Ma carte de fidélité</h2>
-    <div class="tampons" id="tampons"></div>
-    <div class="compteur" id="compteur"></div>
+  <div class="bloc" style="padding-bottom:12px">
+    <h2>Mes cartes de fidélité</h2>
     <button class="btn" id="btnTampon">📷 Scanner le code du comptoir</button>
-    <button class="btn or" id="btnRecompense" hidden>🎁 Utiliser ma récompense</button>
-    <p class="note">À chaque passage, demande au comptoir le QR code fidélité et scanne-le ici. Ta carte est gardée sur ton téléphone.</p>
+    <p class="note">À chaque passage, demande au comptoir le QR code fidélité et scanne-le ici. Tes cartes sont gardées sur ton téléphone.</p>
   </div>
+  <div id="cartesFid"></div>
 </section>
 
 <!-- ===== Infos ===== -->
@@ -81,6 +79,19 @@
     <p>1. Appuie sur <b>Partager</b> <span style="font-size:1.2rem">⬆️</span> en bas de Safari.<br>
        2. Choisis <b>Sur l'écran d'accueil</b>.<br>3. Appuie sur <b>Ajouter</b>.</p>
     <button class="btn" onclick="this.closest('.modal').classList.remove('ouvert')">Compris</button>
+  </div>
+</div>
+
+<div class="modal" id="modalRec">
+  <div class="boite">
+    <h2 style="font-family:var(--titre);margin-top:0" id="recTitre">Ma récompense</h2>
+    <p id="recTexte" style="margin-top:0"></p>
+    <label class="lab">Nom et prénom</label><input id="recNom" class="champ" autocomplete="name">
+    <label class="lab">E-mail</label><input id="recEmail" class="champ" type="email" autocomplete="email" inputmode="email">
+    <p class="note">Demandés pour le suivi comptable des produits offerts. Utilisés uniquement par le café.</p>
+    <p class="note" id="recErreur" style="color:#a33"></p>
+    <button class="btn or" id="btnRecContinuer">Continuer : scanner le code du comptoir</button>
+    <button class="btn clair" id="btnRecAnnuler">Annuler</button>
   </div>
 </div>
 
@@ -159,28 +170,37 @@ function afficherCarte() {
   afficherFidelite();
 }
 
-// ---------- Fidélité (gardée sur le téléphone) ----------
+// ---------- Fidélité : 2 cartes gardées sur le téléphone ----------
+const NOMS_ICONES = {C: '☕', S: '🫖'};
+function reglages() { return CDC.cartesFid(carte && carte.fidelite); }
 function lireFid() {
-  try { return JSON.parse(localStorage.getItem('cdc_fidelite')) || {tampons: 0, codes: []}; }
-  catch (e) { return {tampons: 0, codes: []}; }
+  let f;
+  try { f = JSON.parse(localStorage.getItem('cdc_fidelite')) || {}; } catch (e) { f = {}; }
+  if (!f.cartes) f.cartes = {C: f.tampons || 0, S: 0};   // ancienne carte unique → Consommations
+  delete f.tampons; f.codes = f.codes || [];
+  for (const k of CDC.CARTES) f.cartes[k] = f.cartes[k] || 0;
+  return f;
 }
 function ecrireFid(f) { f.codes = f.codes.slice(-300); localStorage.setItem('cdc_fidelite', JSON.stringify(f)); }
 
 function afficherFidelite(animer) {
-  const N = (carte && carte.fidelite && carte.fidelite.tampons) || 10;
-  const rec = (carte && carte.fidelite && carte.fidelite.recompense) || 'une récompense';
-  const f = lireFid(), dansCarte = Math.min(f.tampons, N);
-  $('tampons').innerHTML = Array.from({length: N}, (_, k) => `<div class="tampon${k < dansCarte ? ' plein' : ''}${animer && k === dansCarte - 1 ? ' fete' : ''}"></div>`).join('');
-  const reste = N - dansCarte;
-  $('compteur').innerHTML = f.tampons >= N
-    ? `<b>Bravo !</b><br>Tu as gagné : ${CDC.esc(rec)}`
-    : `<b>${dansCarte}</b> / ${N}<br>Encore ${reste} passage${reste > 1 ? 's' : ''} pour ${CDC.esc(rec)}`;
-  $('btnRecompense').hidden = f.tampons < N;
-  $('btnTampon').disabled = !(carte && carte.fidelite && carte.fidelite.clePublique);
-  if ($('btnTampon').disabled) $('compteur').innerHTML += '<br><small>La fidélité arrive bientôt !</small>';
+  const R = reglages(), f = lireFid();
+  $('cartesFid').innerHTML = CDC.CARTES.map(k => {
+    const N = R[k].tampons, n = f.cartes[k], dans = Math.min(n, N), reste = N - dans;
+    return `<div class="bloc carteFid carte${k}">
+      <h2>${NOMS_ICONES[k]} ${CDC.esc(R[k].nom)}</h2>
+      <div class="tampons">${Array.from({length: N}, (_, i) => `<div class="tampon${i < dans ? ' plein' : ''}${animer === k && i === dans - 1 ? ' fete' : ''}"></div>`).join('')}</div>
+      <div class="compteur">${n >= N ? `<b>Bravo !</b><br>Tu as gagné : ${CDC.esc(R[k].recompense)}`
+        : `<b>${dans}</b> / ${N}<br>Encore ${reste} achat${reste > 1 ? 's' : ''} pour ${CDC.esc(R[k].recompense)}`}</div>
+      ${n >= N ? `<button class="btn or" data-recompense="${k}">🎁 Utiliser ma récompense</button>` : ''}
+    </div>`;
+  }).join('');
+  const active = !!(carte && carte.fidelite && carte.fidelite.clePublique);
+  $('btnTampon').disabled = !active;
+  $('btnTampon').textContent = active ? '📷 Scanner le code du comptoir' : 'La fidélité arrive bientôt !';
 }
 
-let arreterScan = null;
+let arreterScan = null, recEnCours = null;
 async function ouvrirScan(attendu) {
   $('scanTexte').textContent = attendu === 'R' ? 'Scanne le code récompense du comptoir' : 'Vise le QR code du comptoir';
   $('scanner').classList.add('ouvert');
@@ -188,26 +208,66 @@ async function ouvrirScan(attendu) {
     msg => { fermerScan(); toast(msg, 5000); });
 }
 function fermerScan() { if (arreterScan) arreterScan(); arreterScan = null; $('scanner').classList.remove('ouvert'); }
-$('btnFermerScan').onclick = fermerScan;
-$('btnTampon').onclick = () => ouvrirScan('T');
-$('btnRecompense').onclick = () => ouvrirScan('R');
+$('btnFermerScan').onclick = () => { fermerScan(); recEnCours = null; };
+$('btnTampon').onclick = () => { recEnCours = null; ouvrirScan('T'); };
+
+// Récompense : nom + e-mail, puis scan du code récompense du comptoir
+$('cartesFid').addEventListener('click', e => {
+  const k = e.target.dataset.recompense; if (!k) return;
+  const R = reglages(), moi = JSON.parse(localStorage.getItem('cdc_client') || '{}');
+  recEnCours = k;
+  $('recTitre').textContent = `${NOMS_ICONES[k]} ${R[k].nom}`;
+  $('recTexte').textContent = `Ta récompense : ${R[k].recompense}.`;
+  $('recNom').value = moi.nom || ''; $('recEmail').value = moi.email || ''; $('recErreur').textContent = '';
+  $('modalRec').classList.add('ouvert');
+});
+$('btnRecAnnuler').onclick = () => { recEnCours = null; $('modalRec').classList.remove('ouvert'); };
+$('btnRecContinuer').onclick = () => {
+  const nom = $('recNom').value.trim(), email = $('recEmail').value.trim();
+  if (nom.length < 2) { $('recErreur').textContent = 'Indique ton nom et ton prénom.'; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('recErreur').textContent = 'Adresse e-mail non valide.'; return; }
+  localStorage.setItem('cdc_client', JSON.stringify({nom, email}));
+  $('modalRec').classList.remove('ouvert');
+  ouvrirScan('R');
+};
+
+// Récompenses pas encore envoyées (pas de réseau au moment du scan)
+async function envoyerEnAttente() {
+  const cfg = window.FIREBASE_CONFIG; if (!cfg || !cfg.projectId) return;
+  let liste; try { liste = JSON.parse(localStorage.getItem('cdc_attente') || '[]'); } catch (e) { liste = []; }
+  const restent = [];
+  for (const r of liste) { try { await CDC.envoyerRecompense(cfg.projectId, r); } catch (e) { restent.push(r); } }
+  localStorage.setItem('cdc_attente', JSON.stringify(restent));
+}
 
 async function traiterCode(txt, attendu) {
   try {
-    const r = await CDC.verifier(txt, carte.fidelite.clePublique);
-    const f = lireFid();
+    const R = reglages(), r = await CDC.verifier(txt, carte.fidelite.clePublique);
+    const f = lireFid(), nomCarte = R[r.carte].nom;
     if (f.codes.includes(r.code)) throw new Error('Ce code a déjà été utilisé. Demande-en un nouveau.');
-    const N = carte.fidelite.tampons || 10;
-    if (r.type === 'T') {
-      f.tampons += r.nombre; f.codes.push(r.code); ecrireFid(f);
-      afficherFidelite(true);
-      toast(r.nombre > 1 ? `+${r.nombre} tampons ☕` : '+1 tampon ☕');
-    } else if (r.type === 'R') {
-      if (f.tampons < N) throw new Error("Ta carte n'est pas encore complète.");
-      f.tampons -= N; f.codes.push(r.code); ecrireFid(f);
-      afficherFidelite(); toast('Récompense validée, bonne dégustation ! 🎉', 4500);
-    } else throw new Error('Code inconnu.');
-    if (attendu === 'R' && r.type === 'T') toast('C\'était un code tampon : tampon ajouté.');
+    if (r.action === 'T') {
+      f.cartes[r.carte] += r.nombre; f.codes.push(r.code); ecrireFid(f);
+      afficherFidelite(r.carte);
+      toast(`${r.nombre > 1 ? '+' + r.nombre + ' tampons' : '+1 tampon'} ${NOMS_ICONES[r.carte]} ${nomCarte}`);
+      if (attendu === 'R') toast('C\'était un code tampon : tampon ajouté. Demande le code récompense.', 5000);
+    } else if (r.action === 'X') {
+      const dest = CDC.autreCarte(r.carte);
+      if (f.cartes[r.carte] < r.nombre) throw new Error(`Pas assez de tampons sur la carte ${nomCarte}.`);
+      f.cartes[r.carte] -= r.nombre; f.cartes[dest] += r.nombre; f.codes.push(r.code); ecrireFid(f);
+      afficherFidelite(dest);
+      toast(`${r.nombre} tampon${r.nombre > 1 ? 's' : ''} déplacé${r.nombre > 1 ? 's' : ''} vers ${R[dest].nom} ✔`, 4500);
+    } else if (r.action === 'R') {
+      if (!recEnCours) throw new Error('Appuie d\'abord sur « Utiliser ma récompense » sous ta carte complète.');
+      if (r.carte !== recEnCours) throw new Error(`Ce code récompense est pour la carte ${nomCarte}.`);
+      if (f.cartes[r.carte] < R[r.carte].tampons) throw new Error('Cette carte n\'est pas encore complète.');
+      const moi = JSON.parse(localStorage.getItem('cdc_client') || '{}');
+      const enreg = {nom: moi.nom, email: moi.email, carte: r.carte, recompense: R[r.carte].recompense, code: r.code, date: new Date().toISOString()};
+      const att = JSON.parse(localStorage.getItem('cdc_attente') || '[]'); att.push(enreg); localStorage.setItem('cdc_attente', JSON.stringify(att));
+      f.cartes[r.carte] -= R[r.carte].tampons; f.codes.push(r.code); ecrireFid(f);
+      recEnCours = null; afficherFidelite();
+      toast(`Récompense validée : ${R[r.carte].recompense}. Bonne dégustation ! 🎉`, 5000);
+      envoyerEnAttente();
+    }
   } catch (e) { toast(e.message, 5000); }
 }
 
@@ -233,12 +293,12 @@ let dernierChargement = Date.now();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || Date.now() - dernierChargement < 30000) return;
   dernierChargement = Date.now();
-  CDC.chargerCarte().then(c => { carte = c; afficherCarte(); }).catch(() => {});
+  CDC.chargerCarte().then(c => { carte = c; afficherCarte(); envoyerEnAttente(); }).catch(() => {});
 });
 
 // ---------- Démarrage ----------
 if (location.hash === '#fidelite') montrer('fidelite');
-CDC.chargerCarte().then(c => { carte = c; afficherCarte(); })
+CDC.chargerCarte().then(c => { carte = c; afficherCarte(); envoyerEnAttente(); })
   .catch(() => $('carte').innerHTML = '<p style="padding:20px">Impossible de charger la carte. Vérifie ta connexion.</p>');
 </script>
 </body>

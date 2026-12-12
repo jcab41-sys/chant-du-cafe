@@ -51,6 +51,10 @@
     <h2>En images</h2>
     <div class="galerie" id="galerie"></div>
   </div>
+  <div class="bloc" id="blocInsta" hidden>
+    <h2>Sur Instagram</h2>
+    <div id="postsInsta"></div>
+  </div>
   <div class="bloc">
     <h2>Partager l'appli</h2>
     <div id="qrAppli" style="display:grid;place-items:center"></div>
@@ -96,7 +100,17 @@ function toast(msg, ms = 3200) {
 
 // ---------- Onglets ----------
 document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => montrer(b.dataset.vue));
+// Publications Instagram : le lecteur officiel n'est chargé qu'à l'ouverture de l'onglet Infos
+let instaCharge = false;
+function chargerInsta() {
+  if (instaCharge || !$('postsInsta') || !$('postsInsta').children.length) return;
+  instaCharge = true;
+  if (window.instgrm) { window.instgrm.Embeds.process(); return; }
+  const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.instagram.com/embed.js';
+  document.body.appendChild(sc);
+}
 function montrer(vue) {
+  if (vue === 'infos') setTimeout(chargerInsta, 50);
   document.querySelectorAll('.onglets button').forEach(x => x.classList.toggle('actif', x.dataset.vue === vue));
   document.querySelectorAll('.vue').forEach(x => x.classList.toggle('active', x.id === 'vue-' + vue));
   window.scrollTo(0, 0);
@@ -134,6 +148,11 @@ function afficherCarte() {
   const ph = carte.photos || [];
   $('blocPhotos').hidden = !ph.length;
   $('galerie').innerHTML = ph.map(p => `<figure><img loading="lazy" src="${CDC.esc(p.src)}" alt="${CDC.esc(p.legende || '')}">${p.legende ? `<figcaption>${CDC.esc(p.legende)}</figcaption>` : ''}</figure>`).join('');
+
+  const posts = (carte.instagramPosts || []).filter(u => /^https:\/\/www\.instagram\.com\//.test(u));
+  $('blocInsta').hidden = !posts.length;
+  $('postsInsta').innerHTML = posts.map(u => `<blockquote class="instagram-media" data-instgrm-permalink="${CDC.esc(u)}" data-instgrm-version="14" style="margin:0 0 14px;width:100%;min-width:0;max-width:540px"><a href="${CDC.esc(u)}" target="_blank" rel="noopener">Voir la publication sur Instagram</a></blockquote>`).join('');
+  instaCharge = false; if ($('vue-infos').classList.contains('active')) chargerInsta();
 
   CDC.dessinerQR($('qrAppli'), location.origin + location.pathname.replace(/index\.html$/, ''), 200);
   afficherFidelite();

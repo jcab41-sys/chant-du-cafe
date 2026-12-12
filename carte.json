@@ -18,97 +18,302 @@
     {
       "titre": "Boissons chaudes",
       "articles": [
-        {"nom": "Ristretto", "prix": 2.00},
-        {"nom": "Espresso", "prix": 2.00},
-        {"nom": "Allongé", "prix": 2.00},
-        {"nom": "Américano", "prix": 2.00},
-        {"nom": "Double espresso", "prix": 3.50},
-        {"nom": "Café moka", "prix": 2.50},
-        {"nom": "Double café moka", "prix": 4.00},
-        {"nom": "V60", "prix": 4.00},
-        {"nom": "Macchiato", "prix": 2.50},
-        {"nom": "Cortado", "prix": 5.00},
-        {"nom": "Café au lait", "prix": 4.50},
-        {"nom": "Cappuccino nature", "prix": 4.50},
-        {"nom": "Cappuccino aromatisé", "prix": 4.80},
-        {"nom": "Chocolat chaud", "prix": 4.00},
-        {"nom": "Mocaccino", "prix": 4.80},
-        {"nom": "Latte macchiato nature", "prix": 5.00},
-        {"nom": "Latte macchiato aromatisé", "prix": 5.20},
-        {"nom": "Flat white", "prix": 5.50},
-        {"nom": "Thé", "prix": 3.50},
-        {"nom": "Infusion", "prix": 3.50},
-        {"nom": "Fleur de thé", "prix": 4.00},
-        {"nom": "Matcha latte nature", "prix": 5.00},
-        {"nom": "Matcha latte aromatisé", "prix": 5.20}
+        {
+          "nom": "Ristretto",
+          "prix": 2.0
+        },
+        {
+          "nom": "Espresso",
+          "prix": 2.0
+        },
+        {
+          "nom": "Allongé",
+          "prix": 2.0
+        },
+        {
+          "nom": "Américano",
+          "prix": 2.0
+        },
+        {
+          "nom": "Double espresso",
+          "prix": 3.5
+        },
+        {
+          "nom": "Café moka",
+          "prix": 2.5
+        },
+        {
+          "nom": "Double café moka",
+          "prix": 4.0
+        },
+        {
+          "nom": "V60",
+          "prix": 4.0
+        },
+        {
+          "nom": "Macchiato",
+          "prix": 2.5
+        },
+        {
+          "nom": "Cortado",
+          "prix": 5.0
+        },
+        {
+          "nom": "Café au lait",
+          "prix": 4.5
+        },
+        {
+          "nom": "Cappuccino nature",
+          "prix": 4.5
+        },
+        {
+          "nom": "Cappuccino aromatisé",
+          "prix": 4.8
+        },
+        {
+          "nom": "Chocolat chaud",
+          "prix": 4.0
+        },
+        {
+          "nom": "Mocaccino",
+          "prix": 4.8
+        },
+        {
+          "nom": "Latte macchiato nature",
+          "prix": 5.0
+        },
+        {
+          "nom": "Latte macchiato aromatisé",
+          "prix": 5.2
+        },
+        {
+          "nom": "Flat white",
+          "prix": 5.5
+        },
+        {
+          "nom": "Thé",
+          "prix": 3.5
+        },
+        {
+          "nom": "Infusion",
+          "prix": 3.5
+        },
+        {
+          "nom": "Fleur de thé",
+          "prix": 4.0
+        },
+        {
+          "nom": "Matcha latte nature",
+          "prix": 5.0
+        },
+        {
+          "nom": "Matcha latte aromatisé",
+          "prix": 5.2
+        }
       ]
     },
     {
       "titre": "Boissons froides",
       "articles": [
-        {"nom": "Sirop à l'eau", "prix": 2.00},
-        {"nom": "Citronnade maison", "prix": 3.00},
-        {"nom": "Thé glacé", "prix": 4.00},
-        {"nom": "Cold brew", "prix": 4.00},
-        {"nom": "Lait frappé aromatisé", "prix": 3.50},
-        {"nom": "Café frappé nature", "prix": 4.00},
-        {"nom": "Café frappé aromatisé", "prix": 4.20},
-        {"nom": "Cappuccino frappé nature", "prix": 4.80},
-        {"nom": "Cappuccino frappé aromatisé", "prix": 5.00},
-        {"nom": "Chocolat frappé", "prix": 4.50},
-        {"nom": "Chocolat frappé viennois", "prix": 5.00},
-        {"nom": "Banana shake nature", "prix": 5.00},
-        {"nom": "Banana shake aromatisé", "prix": 5.20},
-        {"nom": "Matcha latte fraise", "prix": 5.20},
-        {"nom": "Matcha latte framboise", "prix": 5.20},
-        {"nom": "Pago", "desc": "Orange, pomme ou ananas", "prix": 3.50},
-        {"nom": "Limonade artisanale", "prix": 4.00},
-        {"nom": "Diabolo", "prix": 3.00},
-        {"nom": "San Pellegrino", "prix": 3.50}
+        {
+          "nom": "Sirop à l'eau",
+          "prix": 2.0
+        },
+        {
+          "nom": "Citronnade maison",
+          "prix": 3.0
+        },
+        {
+          "nom": "Thé glacé",
+          "prix": 4.0
+        },
+        {
+          "nom": "Cold brew",
+          "prix": 4.0
+        },
+        {
+          "nom": "Lait frappé aromatisé",
+          "prix": 3.5
+        },
+        {
+          "nom": "Café frappé nature",
+          "prix": 4.0
+        },
+        {
+          "nom": "Café frappé aromatisé",
+          "prix": 4.2
+        },
+        {
+          "nom": "Cappuccino frappé nature",
+          "prix": 4.8
+        },
+        {
+          "nom": "Cappuccino frappé aromatisé",
+          "prix": 5.0
+        },
+        {
+          "nom": "Chocolat frappé",
+          "prix": 4.5
+        },
+        {
+          "nom": "Chocolat frappé viennois",
+          "prix": 5.0
+        },
+        {
+          "nom": "Banana shake nature",
+          "prix": 5.0
+        },
+        {
+          "nom": "Banana shake aromatisé",
+          "prix": 5.2
+        },
+        {
+          "nom": "Matcha latte fraise",
+          "prix": 5.2
+        },
+        {
+          "nom": "Matcha latte framboise",
+          "prix": 5.2
+        },
+        {
+          "nom": "Pago",
+          "desc": "Orange, pomme ou ananas",
+          "prix": 3.5
+        },
+        {
+          "nom": "Limonade artisanale",
+          "prix": 4.0
+        },
+        {
+          "nom": "Diabolo",
+          "prix": 3.0
+        },
+        {
+          "nom": "San Pellegrino",
+          "prix": 3.5
+        }
       ]
     },
     {
       "titre": "Boissons gourmandes",
       "articles": [
-        {"nom": "Café viennois", "prix": 4.50},
-        {"nom": "Café spéculoos", "prix": 5.50},
-        {"nom": "Chocolat viennois", "prix": 5.00},
-        {"nom": "Chocolat spéculoos", "prix": 6.00}
+        {
+          "nom": "Café viennois",
+          "prix": 4.5
+        },
+        {
+          "nom": "Café spéculoos",
+          "prix": 5.5
+        },
+        {
+          "nom": "Chocolat viennois",
+          "prix": 5.0
+        },
+        {
+          "nom": "Chocolat spéculoos",
+          "prix": 6.0
+        }
       ]
     },
     {
       "titre": "Formule du midi",
       "sousTitre": "Nos plats faits maison",
       "articles": [
-        {"nom": "Gaufre + boisson", "desc": "1 gaufre chèvre-miel ou tomate-mozzarella + 1 espresso ou 1 sirop à l'eau", "prix": 10.00},
-        {"nom": "Gaufre + dessert + café", "desc": "1 gaufre chèvre-miel ou tomate-mozzarella + 1 dessert (gaufre de Bruxelles au sucre glace ou 1 boule de glace) + 1 espresso", "prix": 13.00},
-        {"nom": "Saumon + dessert + café", "desc": "1 gaufre au saumon + 1 dessert (gaufre de Bruxelles au sucre glace ou 1 boule de glace) + 1 espresso", "prix": 16.00}
+        {
+          "nom": "Gaufre + boisson",
+          "desc": "1 gaufre chèvre-miel ou tomate-mozzarella + 1 espresso ou 1 sirop à l'eau",
+          "prix": 10.0
+        },
+        {
+          "nom": "Gaufre + dessert + café",
+          "desc": "1 gaufre chèvre-miel ou tomate-mozzarella + 1 dessert (gaufre de Bruxelles au sucre glace ou 1 boule de glace) + 1 espresso",
+          "prix": 13.0
+        },
+        {
+          "nom": "Saumon + dessert + café",
+          "desc": "1 gaufre au saumon + 1 dessert (gaufre de Bruxelles au sucre glace ou 1 boule de glace) + 1 espresso",
+          "prix": 16.0
+        }
       ]
     },
     {
       "titre": "Gaufres salées",
       "sousTitre": "Nos plats faits maison",
       "articles": [
-        {"nom": "La Tomate-Mozza", "desc": "Gaufre de Bruxelles, tomates, mozzarella, jambon de Parme, huile d'olive et crème de balsamique", "prix": 9.00},
-        {"nom": "La Chèvre-Miel", "desc": "Gaufre de Bruxelles, Sainte-Maure-de-Touraine, miel de Sologne et noix concassées", "prix": 9.00},
-        {"nom": "La Saumon", "desc": "Gaufre de Bruxelles, fromage frais, concombre, oignon rouge, saumon et graines de sésame", "prix": 13.00}
+        {
+          "nom": "La Tomate-Mozza",
+          "desc": "Gaufre de Bruxelles, tomates, mozzarella, jambon de Parme, huile d'olive et crème de balsamique",
+          "prix": 9.0
+        },
+        {
+          "nom": "La Chèvre-Miel",
+          "desc": "Gaufre de Bruxelles, Sainte-Maure-de-Touraine, miel de Sologne et noix concassées",
+          "prix": 9.0
+        },
+        {
+          "nom": "La Saumon",
+          "desc": "Gaufre de Bruxelles, fromage frais, concombre, oignon rouge, saumon et graines de sésame",
+          "prix": 13.0
+        }
       ]
     },
     {
       "titre": "Gaufres sucrées & desserts",
       "sousTitre": "Nos plats faits maison",
       "articles": [
-        {"nom": "La Bruxelles nature ou sucre glace", "prix": 2.50},
-        {"nom": "La Bruxelles Nutella", "prix": 3.50},
-        {"nom": "La Bruxelles Nutella et chantilly", "prix": 4.50},
-        {"nom": "La Bruxelles Nutella, chantilly et glace", "desc": "Boule de glace au choix", "prix": 6.00},
-        {"nom": "Marbré maison", "desc": "Accompagné de chantilly", "prix": 3.00},
-        {"nom": "Cake au citron maison", "prix": 3.00},
-        {"nom": "Glace 1 boule", "desc": "Vanille, chocolat ou caramel", "prix": 3.00},
-        {"nom": "Glace 2 boules", "desc": "Vanille, chocolat ou caramel", "prix": 5.50},
-        {"nom": "Glace 3 boules", "desc": "Vanille, chocolat ou caramel", "prix": 8.00},
-        {"nom": "Affogato", "desc": "Glace à la vanille accompagnée d'un espresso", "prix": 5.00}
+        {
+          "nom": "La Bruxelles nature ou sucre glace",
+          "prix": 2.5
+        },
+        {
+          "nom": "La Bruxelles Nutella",
+          "prix": 3.5
+        },
+        {
+          "nom": "La Bruxelles Nutella et chantilly",
+          "prix": 4.5
+        },
+        {
+          "nom": "La Bruxelles Nutella, chantilly et glace",
+          "desc": "Boule de glace au choix",
+          "prix": 6.0
+        },
+        {
+          "nom": "Marbré maison",
+          "desc": "Accompagné de chantilly",
+          "prix": 3.0
+        },
+        {
+          "nom": "Cake au citron maison",
+          "prix": 3.0
+        },
+        {
+          "nom": "Glace 1 boule",
+          "desc": "Vanille, chocolat ou caramel",
+          "prix": 3.0
+        },
+        {
+          "nom": "Glace 2 boules",
+          "desc": "Vanille, chocolat ou caramel",
+          "prix": 5.5
+        },
+        {
+          "nom": "Glace 3 boules",
+          "desc": "Vanille, chocolat ou caramel",
+          "prix": 8.0
+        },
+        {
+          "nom": "Affogato",
+          "desc": "Glace à la vanille accompagnée d'un espresso",
+          "prix": 5.0
+        }
       ]
     }
+  ],
+  "instagramPosts": [
+    "https://www.instagram.com/le_chant_du_cafe/p/DgH1-T5u6kN/",
+    "https://www.instagram.com/le_chant_du_cafe/p/Dgzu9vCFwp_/",
+    "https://www.instagram.com/medea.blois/p/Dgrhni5mLaU/",
+    "https://www.instagram.com/le_chant_du_cafe/p/DgNPTmAOvoG/"
   ]
 }

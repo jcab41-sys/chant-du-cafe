@@ -101,6 +101,12 @@
     <p class="note">Les photos sont envoyées tout de suite ; appuie ensuite sur « Publier » pour les afficher dans l'appli.</p>
   </div>
   <div class="bloc">
+    <h2>Publications Instagram</h2>
+    <label>Liens des publications à afficher dans l'appli (un par ligne)</label>
+    <textarea id="postsInsta" style="min-height:110px" placeholder="https://www.instagram.com/le_chant_du_cafe/p/..."></textarea>
+    <p class="note">Sur Instagram : « … » sur la publication → « Copier le lien », puis colle-le ici.</p>
+  </div>
+  <div class="bloc">
     <h2>La carte</h2>
     <div id="editeur"></div>
     <button class="btn clair" id="btnAjCat">➕ Ajouter une catégorie</button>
@@ -263,12 +269,18 @@ function marquer() { modifie = true; $('etatPub').textContent = 'Changements non
 function chargerEdition(c) {
   edit = JSON.parse(JSON.stringify(c)); edit.infos = edit.infos || {}; edit.fidelite = edit.fidelite || {tampons: 10}; edit.photos = edit.photos || [];
   document.querySelectorAll('[data-i]').forEach(el => el.value = edit.infos[el.dataset.i] || '');
+  $('postsInsta').value = (edit.instagramPosts || []).join('\n');
   $('fNb').value = edit.fidelite.tampons || 10; $('fRec').value = edit.fidelite.recompense || '';
   dessinerEditeur(); dessinerPhotos();
   modifie = false; $('etatPub').textContent = 'À jour'; $('etatPub').className = 'etat ok';
 }
 document.querySelectorAll('[data-i]').forEach(el => el.oninput = () => { edit.infos[el.dataset.i] = el.value.trim(); marquer(); });
 $('fNb').oninput = () => { edit.fidelite.tampons = Math.max(1, parseInt($('fNb').value, 10) || 10); marquer(); };
+$('postsInsta').oninput = () => {
+  edit.instagramPosts = $('postsInsta').value.split(/\s+/).map(u => u.trim()).filter(u => /^https:\/\/(www\.)?instagram\.com\//.test(u))
+    .map(u => u.replace('://instagram.com', '://www.instagram.com').split('?')[0]);
+  marquer();
+};
 $('fRec').oninput = () => { edit.fidelite.recompense = $('fRec').value.trim(); marquer(); };
 
 function dessinerEditeur() {

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le Chant du café</title>
+<meta name="description" content="La carte, la carte de fidélité et les infos du Chant du café">
+<meta name="theme-color" content="#3d2619">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chant du café">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="entete">
+  <h1 id="nom">Le Chant<br>du café</h1>
+  <p id="slogan"></p>
+  <button class="installer" id="btnInstaller">📲 Installer l'appli</button>
+</header>
+<div class="annonce" id="annonce" hidden></div>
+
+<!-- ===== Carte ===== -->
+<section class="vue active" id="vue-carte">
+  <nav class="chips" id="chips"></nav>
+  <div id="carte"><p style="padding:20px">Chargement de la carte…</p></div>
+</section>
+
+<!-- ===== Fidélité ===== -->
+<section class="vue" id="vue-fidelite">
+  <div class="bloc">
+    <h2>Ma carte de fidélité</h2>
+    <div class="tampons" id="tampons"></div>
+    <div class="compteur" id="compteur"></div>
+    <button class="btn" id="btnTampon">📷 Scanner le code du comptoir</button>
+    <button class="btn or" id="btnRecompense" hidden>🎁 Utiliser ma récompense</button>
+    <p class="note">À chaque passage, demande au comptoir le QR code fidélité et scanne-le ici. Ta carte est gardée sur ton téléphone.</p>
+  </div>
+</section>
+
+<!-- ===== Infos ===== -->
+<section class="vue" id="vue-infos">
+  <div class="bloc" id="blocInfos">
+    <h2>Nous trouver</h2>
+    <div id="infos"></div>
+    <a class="insta" id="insta" target="_blank" rel="noopener">📸 Suivez-nous sur Instagram</a>
+  </div>
+  <div class="bloc" id="blocPhotos" hidden>
+    <h2>En images</h2>
+    <div class="galerie" id="galerie"></div>
+  </div>
+  <div class="bloc">
+    <h2>Partager l'appli</h2>
+    <div id="qrAppli" style="display:grid;place-items:center"></div>
+    <p class="note" style="text-align:center">Fais scanner ce code à un ami pour qu'il ait la carte.</p>
+  </div>
+</section>
+
+<nav class="onglets">
+  <button class="actif" data-vue="carte"><span>☕</span>La carte</button>
+  <button data-vue="fidelite"><span>🎟️</span>Fidélité</button>
+  <button data-vue="infos"><span>📍</span>Infos</button>
+</nav>
+
+<div class="scanner" id="scanner">
+  <video id="video" muted></video>
+  <div class="viseur"></div>
+  <p id="scanTexte">Vise le QR code du comptoir</p>
+  <button class="btn clair" id="btnFermerScan">Annuler</button>
+</div>
+
+<div class="modal" id="modalIos">
+  <div class="boite">
+    <h2 style="font-family:var(--titre);margin-top:0">Installer sur iPhone</h2>
+    <p>1. Appuie sur <b>Partager</b> <span style="font-size:1.2rem">⬆️</span> en bas de Safari.<br>
+       2. Choisis <b>Sur l'écran d'accueil</b>.<br>3. Appuie sur <b>Ajouter</b>.</p>
+    <button class="btn" onclick="this.closest('.modal').classList.remove('ouvert')">Compris</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
+<script src="commun.js"></script>
+<script>
+let carte = null;
+const $ = id => document.getElementById(id);
+
+function toast(msg, ms = 3200) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms);
+}
+
+// ---------- Onglets ----------
+document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => montrer(b.dataset.vue));
+function montrer(vue) {
+  document.querySelectorAll('.onglets button').forEach(x => x.classList.toggle('actif', x.dataset.vue === vue));
+  document.querySelectorAll('.vue').forEach(x => x.classList.toggle('active', x.id === 'vue-' + vue));
+  window.scrollTo(0, 0);
+}
+
+// ---------- Carte ----------
+function afficherCarte() {
+  const i = carte.infos || {};
+  if (i.nom) { $('nom').textContent = i.nom; document.title = i.nom; }
+  $('slogan').textContent = i.slogan || '';
+  $('annonce').hidden = !i.annonce; $('annonce').textContent = i.annonce || '';
+
+  const cats = carte.categories || [];
+  $('chips').innerHTML = cats.map((c, k) => `<a href="#cat${k}">${CDC.esc(c.titre)}</a>`).join('');
+  $('carte').innerHTML = cats.map((c, k) => `
+    <section class="categorie" id="cat${k}">
+      <h2>${CDC.esc(c.titre)}</h2>
+      ${c.sousTitre ? `<div class="sous">${CDC.esc(c.sousTitre)}</div>` : ''}
+      ${(c.articles || []).map(a => `
+        <div class="article${a.epuise ? ' epuise' : ''}">
+          <span class="nom">${CDC.esc(a.nom)}${a.desc ? `<span class="desc">${CDC.esc(a.desc)}</span>` : ''}</span>
+          <span class="prix">${CDC.prix(a.prix)}</span>
+        </div>`).join('')}
+    </section>`).join('');
+
+  // Infos
+  const lignes = [];
+  if (i.adresse) lignes.push(['📍', `<a target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(i.adresse)}">${CDC.esc(i.adresse)}</a>`]);
+  if (i.horaires) lignes.push(['🕒', CDC.esc(i.horaires)]);
+  if (i.telephone) lignes.push(['📞', `<a href="tel:${CDC.esc(i.telephone.replace(/\s/g, ''))}">${CDC.esc(i.telephone)}</a>`]);
+  $('infos').innerHTML = lignes.map(([ic, t]) => `<div class="infos-ligne"><span class="ic">${ic}</span><span>${t}</span></div>`).join('');
+  $('insta').hidden = !i.instagram; if (i.instagram) $('insta').href = i.instagram;
+  $('blocInfos').hidden = !lignes.length && !i.instagram;
+
+  const ph = carte.photos || [];
+  $('blocPhotos').hidden = !ph.length;
+  $('galerie').innerHTML = ph.map(p => `<figure><img loading="lazy" src="${CDC.esc(p.src)}" alt="${CDC.esc(p.legende || '')}">${p.legende ? `<figcaption>${CDC.esc(p.legende)}</figcaption>` : ''}</figure>`).join('');
+
+  CDC.dessinerQR($('qrAppli'), location.origin + location.pathname.replace(/index\.html$/, ''), 200);
+  afficherFidelite();
+}
+
+// ---------- Fidélité (gardée sur le téléphone) ----------
+function lireFid() {
+  try { return JSON.parse(localStorage.getItem('cdc_fidelite')) || {tampons: 0, codes: []}; }
+  catch (e) { return {tampons: 0, codes: []}; }
+}
+function ecrireFid(f) { f.codes = f.codes.slice(-300); localStorage.setItem('cdc_fidelite', JSON.stringify(f)); }
+
+function afficherFidelite(animer) {
+  const N = (carte && carte.fidelite && carte.fidelite.tampons) || 10;
+  const rec = (carte && carte.fidelite && carte.fidelite.recompense) || 'une récompense';
+  const f = lireFid(), dansCarte = Math.min(f.tampons, N);
+  $('tampons').innerHTML = Array.from({length: N}, (_, k) => `<div class="tampon${k < dansCarte ? ' plein' : ''}${animer && k === dansCarte - 1 ? ' fete' : ''}"></div>`).join('');
+  const reste = N - dansCarte;
+  $('compteur').innerHTML = f.tampons >= N
+    ? `<b>Bravo !</b><br>Tu as gagné : ${CDC.esc(rec)}`
+    : `<b>${dansCarte}</b> / ${N}<br>Encore ${reste} passage${reste > 1 ? 's' : ''} pour ${CDC.esc(rec)}`;
+  $('btnRecompense').hidden = f.tampons < N;
+  $('btnTampon').disabled = !(carte && carte.fidelite && carte.fidelite.clePublique);
+  if ($('btnTampon').disabled) $('compteur').innerHTML += '<br><small>La fidélité arrive bientôt !</small>';
+}
+
+let arreterScan = null;
+async function ouvrirScan(attendu) {
+  $('scanTexte').textContent = attendu === 'R' ? 'Scanne le code récompense du comptoir' : 'Vise le QR code du comptoir';
+  $('scanner').classList.add('ouvert');
+  arreterScan = await CDC.scanner($('video'), txt => { fermerScan(); traiterCode(txt, attendu); },
+    msg => { fermerScan(); toast(msg, 5000); });
+}
+function fermerScan() { if (arreterScan) arreterScan(); arreterScan = null; $('scanner').classList.remove('ouvert'); }
+$('btnFermerScan').onclick = fermerScan;
+$('btnTampon').onclick = () => ouvrirScan('T');
+$('btnRecompense').onclick = () => ouvrirScan('R');
+
+async function traiterCode(txt, attendu) {
+  try {
+    const r = await CDC.verifier(txt, carte.fidelite.clePublique);
+    const f = lireFid();
+    if (f.codes.includes(r.code)) throw new Error('Ce code a déjà été utilisé. Demande-en un nouveau.');
+    const N = carte.fidelite.tampons || 10;
+    if (r.type === 'T') {
+      f.tampons += r.nombre; f.codes.push(r.code); ecrireFid(f);
+      afficherFidelite(true);
+      toast(r.nombre > 1 ? `+${r.nombre} tampons ☕` : '+1 tampon ☕');
+    } else if (r.type === 'R') {
+      if (f.tampons < N) throw new Error("Ta carte n'est pas encore complète.");
+      f.tampons -= N; f.codes.push(r.code); ecrireFid(f);
+      afficherFidelite(); toast('Récompense validée, bonne dégustation ! 🎉', 4500);
+    } else throw new Error('Code inconnu.');
+    if (attendu === 'R' && r.type === 'T') toast('C\'était un code tampon : tampon ajouté.');
+  } catch (e) { toast(e.message, 5000); }
+}
+
+// ---------- Installation ----------
+let invite = null;
+const estInstallee = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const estIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; $('btnInstaller').style.display = 'inline-block'; });
+if (!estInstallee && estIOS) $('btnInstaller').style.display = 'inline-block';
+$('btnInstaller').onclick = async () => {
+  if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('btnInstaller').style.display = 'none'; }
+  else if (estIOS) $('modalIos').classList.add('ouvert');
+};
+window.addEventListener('appinstalled', () => { $('btnInstaller').style.display = 'none'; toast('Appli installée ☕'); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+// ---------- Démarrage ----------
+if (location.hash === '#fidelite') montrer('fidelite');
+CDC.chargerCarte().then(c => { carte = c; afficherCarte(); })
+  .catch(() => $('carte').innerHTML = '<p style="padding:20px">Impossible de charger la carte. Vérifie ta connexion.</p>');
+</script>
+</body>
+</html>

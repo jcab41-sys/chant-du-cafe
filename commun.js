@@ -1,0 +1,93 @@
+// Fonctions partagées entre l'appli client (index.html) et l'espace gérant (gerant.html)
+
+const CDC = {
+  prix(p) { return Number(p).toFixed(2).replace('.', ',') + ' €'; },
+
+  esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  },
+
+  async chargerCarte() {
+    const r = await fetch('carte.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('carte introuvable');
+    return r.json();
+  },
+
+  // ---------- base64url ----------
+  b64u(buf) {
+    let s = ''; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+  deb64u(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '=';
+    return Uint8Array.from(atob(str), c => c.charCodeAt(0));
+  },
+
+  // ---------- Codes fidélité signés ----------
+  // Format du QR : CDC1|horodatage|nombre|code unique|type(T=tampon, R=récompense)|signature
+  ALGO: {name: 'ECDSA', namedCurve: 'P-256'},
+  SIGN: {name: 'ECDSA', hash: 'SHA-256'},
+  VALIDITE_S: 120,
+
+  async signer(clePrivee, type, nombre) {
+    const t = Math.floor(Date.now() / 1000);
+    const n = CDC.b64u(crypto.getRandomValues(new Uint8Array(6)));
+    const msg = `${t}|${nombre}|${n}|${type}`;
+    const sig = await crypto.subtle.sign(CDC.SIGN, clePrivee, new TextEncoder().encode(msg));
+    return `CDC1|${msg}|${CDC.b64u(sig)}`;
+  },
+
+  // Renvoie {type, nombre, code} si le QR est authentique et récent, sinon lève une erreur lisible
+  async verifier(texte, clePubliqueJwk) {
+    const p = String(texte).trim().split('|');
+    if (p.length !== 6 || p[0] !== 'CDC1') throw new Error("Ce QR code n'est pas un code fidélité du Chant du café.");
+    if (!clePubliqueJwk) throw new Error("La fidélité n'est pas encore activée par le café.");
+    const [, t, nombre, n, type, sig] = p;
+    const cle = await crypto.subtle.importKey('jwk', clePubliqueJwk, CDC.ALGO, false, ['verify']);
+    const ok = await crypto.subtle.verify(CDC.SIGN, cle, CDC.deb64u(sig), new TextEncoder().encode(`${t}|${nombre}|${n}|${type}`));
+    if (!ok) throw new Error('Code non valide.');
+    if (Math.abs(Date.now() / 1000 - Number(t)) > CDC.VALIDITE_S) throw new Error('Code expiré : demande un nouveau QR code au comptoir.');
+    return {type, nombre: Math.max(1, Math.min(10, parseInt(nombre, 10) || 1)), code: n};
+  },
+
+  // ---------- Dessiner un QR code dans un élément ----------
+  dessinerQR(el, texte, taille = 260) {
+    const qr = qrcode(0, 'M'); qr.addData(texte); qr.make();
+    const n = qr.getModuleCount(), marge = 4, cell = Math.max(2, Math.floor(taille / (n + marge * 2)));
+    const c = document.createElement('canvas'); c.width = c.height = cell * (n + marge * 2);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + marge) * cell, (y + marge) * cell, cell, cell);
+    c.style.width = c.style.height = taille + 'px'; c.style.imageRendering = 'pixelated';
+    el.innerHTML = ''; el.appendChild(c); return c;
+  },
+
+  // ---------- Scanner un QR code avec la caméra ----------
+  // Renvoie une fonction pour arrêter. onTexte(texte) est appelé une seule fois.
+  async scanner(video, onTexte, onErreur) {
+    let flux, fini = false, detecteur = null;
+    try {
+      flux = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+    } catch (e) { onErreur("Impossible d'ouvrir la caméra. Autorise l'accès à la caméra pour cette appli."); return () => {}; }
+    video.srcObject = flux; video.setAttribute('playsinline', ''); await video.play();
+    if ('BarcodeDetector' in window) { try { detecteur = new BarcodeDetector({formats: ['qr_code']}); } catch (e) {} }
+    const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true});
+    const arreter = () => { fini = true; flux.getTracks().forEach(t => t.stop()); video.srcObject = null; };
+    const boucle = async () => {
+      if (fini) return;
+      if (video.readyState >= 2) {
+        let txt = null;
+        if (detecteur) { try { const r = await detecteur.detect(video); if (r.length) txt = r[0].rawValue; } catch (e) { detecteur = null; } }
+        else {
+          const w = 480, h = Math.round(480 * video.videoHeight / video.videoWidth) || 360;
+          c.width = w; c.height = h; g.drawImage(video, 0, 0, w, h);
+          const r = jsQR(g.getImageData(0, 0, w, h).data, w, h, {inversionAttempts: 'dontInvert'});
+          if (r) txt = r.data;
+        }
+        if (txt && !fini) { arreter(); onTexte(txt); return; }
+      }
+      setTimeout(boucle, 120);
+    };
+    boucle();
+    return arreter;
+  }
+};

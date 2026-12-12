@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Espace gérant · Le Chant du café</title>
+<meta name="theme-color" content="#3d2619">
+<link rel="icon" href="img/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding-bottom: 40px; }
+  .entete { padding: 26px 20px 20px; } .entete h1 { font-size: 1.3rem; }
+  .menu { display: flex; gap: 6px; padding: 12px; overflow-x: auto; position: sticky; top: 0; background: var(--creme); z-index: 10; border-bottom: 1px solid var(--creme2); }
+  .menu button { flex: none; border: 1px solid var(--creme2); background: #fff; border-radius: 999px; padding: 8px 14px; color: var(--brun); }
+  .menu button.actif { background: var(--brun); color: #fff; border-color: var(--brun); }
+  label { display: block; font-size: .85rem; color: var(--doux); margin: 10px 0 3px; }
+  input, textarea, select { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--creme2); border-radius: 8px; background: #fff; color: var(--texte); }
+  textarea { min-height: 70px; resize: vertical; }
+  .qrzone { display: grid; place-items: center; padding: 10px 0; }
+  .qrzone canvas { border-radius: 10px; }
+  .barre { height: 6px; background: var(--creme2); border-radius: 3px; overflow: hidden; margin-top: 8px; width: 260px; }
+  .barre i { display: block; height: 100%; background: var(--caramel); width: 100%; transition: width 1s linear; }
+  .compte { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 6px 0; }
+  .compte button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--creme); color: var(--brun); font-size: 1.5rem; }
+  .compte b { font-size: 1.6rem; min-width: 40px; text-align: center; }
+  .cat { border: 1px solid var(--creme2); border-radius: 12px; padding: 12px; margin-top: 14px; background: #fffaf2; }
+  .cat-tete { display: flex; gap: 6px; align-items: center; }
+  .cat-tete input { font-weight: 700; }
+  .art { display: grid; grid-template-columns: 1fr 86px; gap: 6px; padding: 10px 0; border-bottom: 1px dashed var(--creme2); }
+  .art .desc { grid-column: 1 / -1; }
+  .art .outils { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; font-size: .85rem; }
+  .mini { border: 1px solid var(--creme2); background: #fff; border-radius: 8px; padding: 5px 9px; color: var(--brun); }
+  .mini.rouge { color: #a33; }
+  .outils label { display: flex; gap: 5px; align-items: center; margin: 0 auto 0 0; color: var(--texte); }
+  .outils input[type=checkbox] { width: auto; }
+  .publier { position: sticky; bottom: 0; padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); background: var(--creme); border-top: 1px solid var(--creme2); }
+  .etat { font-size: .85rem; color: var(--doux); text-align: center; margin-top: 6px; }
+  .ph { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; margin-top: 8px; }
+  .ph img { width: 70px; height: 70px; object-fit: cover; border-radius: 8px; }
+  .ok { color: #2d7a3a; } .ko { color: #a33; }
+  @media print { body * { visibility: hidden; } #affiche, #affiche * { visibility: visible; } #affiche { position: absolute; inset: 0; } }
+</style>
+</head>
+<body>
+<header class="entete"><h1>Espace gérant</h1><p>Le Chant du café</p></header>
+
+<nav class="menu">
+  <button class="actif" data-p="fid">🎟️ Fidélité</button>
+  <button data-p="carte">✏️ Modifier la carte</button>
+  <button data-p="qr">🔳 QR de l'appli</button>
+  <button data-p="reglages">⚙️ Réglages</button>
+</nav>
+
+<!-- ===== FIDÉLITÉ ===== -->
+<section class="vue active" id="p-fid">
+  <div class="bloc" id="fidPasCle" hidden>
+    <h2>Activer la fidélité</h2>
+    <p>Ce téléphone n'a pas encore la clé de fidélité. La clé sert à signer les QR codes : sans elle, personne ne peut fabriquer de faux tampons.</p>
+    <button class="btn" id="btnCreerCle">Créer la clé et l'activer</button>
+    <button class="btn clair" id="btnImporterCle">J'ai déjà une clé (fichier de sauvegarde)</button>
+    <input type="file" id="fichierCle" accept=".json,application/json" hidden>
+    <p class="note">Pour un 2ᵉ téléphone au comptoir : sur le 1ᵉʳ, va dans Réglages → « Sauvegarder la clé », puis importe le fichier ici.</p>
+  </div>
+  <div class="bloc" id="fidAvecCle" hidden>
+    <h2 id="fidTitre">Donner des tampons</h2>
+    <div class="compte" id="zoneNombre"><button id="moins">−</button><b id="nombre">1</b><button id="plus">+</button></div>
+    <div class="qrzone"><div id="qrFid"></div><div class="barre"><i id="barre"></i></div></div>
+    <p class="note" style="text-align:center" id="fidAide">Le client scanne ce code dans l'appli (onglet Fidélité). Le code change toutes les 20 secondes.</p>
+    <button class="btn or" id="btnModeRec">🎁 Valider une récompense</button>
+    <p class="etat" id="cleEtat"></p>
+  </div>
+</section>
+
+<!-- ===== CARTE ===== -->
+<section class="vue" id="p-carte">
+  <div class="bloc" id="carteSansGit" hidden>
+    <h2>Connexion GitHub nécessaire</h2>
+    <p>Pour publier les changements, renseigne d'abord ton jeton GitHub dans ⚙️ Réglages.</p>
+  </div>
+  <div class="bloc">
+    <h2>Infos du café</h2>
+    <label>Nom</label><input data-i="nom">
+    <label>Phrase d'accueil (sous le nom)</label><input data-i="slogan">
+    <label>Annonce du moment (bandeau, laisser vide pour masquer)</label><input data-i="annonce" placeholder="ex : Fermé exceptionnellement lundi">
+    <label>Adresse</label><input data-i="adresse">
+    <label>Horaires (une ligne par jour)</label><textarea data-i="horaires"></textarea>
+    <label>Téléphone</label><input data-i="telephone" inputmode="tel">
+    <label>Lien Instagram</label><input data-i="instagram" inputmode="url">
+  </div>
+  <div class="bloc">
+    <h2>Fidélité</h2>
+    <label>Nombre de tampons pour une récompense</label><input type="number" min="1" max="30" id="fNb">
+    <label>Récompense</label><input id="fRec" placeholder="ex : une boisson chaude offerte">
+  </div>
+  <div class="bloc">
+    <h2>Photos</h2>
+    <div id="photos"></div>
+    <button class="btn clair" id="btnPhoto">➕ Ajouter des photos</button>
+    <input type="file" id="fichierPhoto" accept="image/*" multiple hidden>
+    <p class="note">Les photos sont envoyées tout de suite ; appuie ensuite sur « Publier » pour les afficher dans l'appli.</p>
+  </div>
+  <div class="bloc">
+    <h2>La carte</h2>
+    <div id="editeur"></div>
+    <button class="btn clair" id="btnAjCat">➕ Ajouter une catégorie</button>
+  </div>
+  <div class="publier">
+    <button class="btn" id="btnPublier" style="margin:0">📤 Publier les changements</button>
+    <div class="etat" id="etatPub">Aucun changement</div>
+  </div>
+</section>
+
+<!-- ===== QR APPLI ===== -->
+<section class="vue" id="p-qr">
+  <div class="bloc" id="affiche" style="text-align:center">
+    <h2 style="font-size:1.6rem">Le Chant du café</h2>
+    <p style="margin:0 0 6px">Scannez pour voir la carte<br>et installer notre appli</p>
+    <div class="qrzone" id="qrAppli"></div>
+    <p class="note" id="urlAppli"></p>
+  </div>
+  <div style="padding:0 18px"><button class="btn" onclick="print()">🖨️ Imprimer</button></div>
+</section>
+
+<!-- ===== RÉGLAGES ===== -->
+<section class="vue" id="p-reglages">
+  <div class="bloc">
+    <h2>Connexion GitHub</h2>
+    <p class="note" style="margin-top:0">Sert à publier la carte. Le jeton reste uniquement sur ce téléphone.</p>
+    <label>Compte</label><input id="gOwner">
+    <label>Dépôt</label><input id="gRepo">
+    <label>Jeton (fine-grained, droit « Contents : Read and write » sur ce dépôt)</label><input id="gToken" type="password" autocomplete="off">
+    <button class="btn" id="btnTestGit">Enregistrer et tester</button>
+    <p class="etat" id="etatGit"></p>
+  </div>
+  <div class="bloc">
+    <h2>Clé de fidélité</h2>
+    <button class="btn clair" id="btnSauverCle">💾 Sauvegarder la clé (fichier)</button>
+    <p class="note">Garde ce fichier en lieu sûr (pas sur Internet) : il permet de remettre la fidélité sur un nouveau téléphone.</p>
+    <button class="btn clair" id="btnNouvelleCle" style="color:#a33">Remplacer la clé</button>
+    <p class="note">À faire seulement si la clé a été perdue ou volée. Les tampons déjà gagnés par les clients sont conservés.</p>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="lib/qrcode.js"></script>
+<script src="commun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DEPOT_DEFAUT = {owner: 'jcab41-sys', repo: 'chant-du-cafe'};
+let carte = null, edit = null, modifie = false;
+
+function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
+
+document.querySelectorAll('.menu button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.menu button').forEach(x => x.classList.toggle('actif', x === b));
+  document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === 'p-' + b.dataset.p));
+});
+
+// ================= GitHub =================
+function git() { try { return JSON.parse(localStorage.getItem('cdc_git')) || {}; } catch (e) { return {}; } }
+function gitPret() { const g = git(); return g.owner && g.repo && g.token; }
+async function gitApi(chemin, opts = {}) {
+  const g = git();
+  const r = await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/contents/${chemin}`, {
+    ...opts, headers: {Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json'}
+  });
+  if (!r.ok && r.status !== 404) {
+    const msg = {401: 'Jeton refusé (expiré ou faux)', 403: 'Le jeton n\'a pas le droit d\'écrire', 404: 'Dépôt introuvable', 409: 'Conflit, réessaie', 422: 'Fichier modifié entre-temps, réessaie'}[r.status] || 'Erreur GitHub ' + r.status;
+    throw new Error(msg);
+  }
+  return r.status === 404 ? null : r.json();
+}
+const versB64 = s => { let b = ''; new TextEncoder().encode(s).forEach(x => b += String.fromCharCode(x)); return btoa(b); };
+const deB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
+
+async function lireCarteGit() { const f = await gitApi('carte.json'); if (!f) throw new Error('carte.json absent du dépôt'); return JSON.parse(deB64(f.content)); }
+async function ecrireFichier(chemin, b64, message) {
+  const ancien = await gitApi(chemin);
+  return gitApi(chemin, {method: 'PUT', body: JSON.stringify({message, content: b64, ...(ancien ? {sha: ancien.sha} : {})})});
+}
+async function supprimerFichier(chemin) {
+  const f = await gitApi(chemin); if (!f) return;
+  await gitApi(chemin, {method: 'DELETE', body: JSON.stringify({message: 'Suppression ' + chemin, sha: f.sha})});
+}
+
+// ================= Clé de fidélité =================
+async function clePrivee() {
+  const j = localStorage.getItem('cdc_cle'); if (!j) return null;
+  return crypto.subtle.importKey('jwk', JSON.parse(j), CDC.ALGO, false, ['sign']);
+}
+function publiqueDe(jwk) { return {kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y}; }
+
+async function creerCle(remplacer) {
+  if (!gitPret()) { toast('Renseigne d\'abord la connexion GitHub dans Réglages', 5000); return; }
+  if (remplacer && !confirm('Remplacer la clé ? Les autres téléphones du comptoir devront importer la nouvelle.')) return;
+  try {
+    const paire = await crypto.subtle.generateKey(CDC.ALGO, true, ['sign', 'verify']);
+    const priv = await crypto.subtle.exportKey('jwk', paire.privateKey);
+    const c = await lireCarteGit();
+    c.fidelite = c.fidelite || {tampons: 10, recompense: ''};
+    c.fidelite.clePublique = publiqueDe(priv);
+    await ecrireFichier('carte.json', versB64(JSON.stringify(c, null, 2)), 'Activation de la clé de fidélité');
+    localStorage.setItem('cdc_cle', JSON.stringify(priv));
+    carte = c; chargerEdition(c);
+    toast('Fidélité activée ! Pense à sauvegarder la clé (Réglages).', 6000);
+    initFid();
+  } catch (e) { toast(e.message, 6000); }
+}
+$('btnCreerCle').onclick = () => creerCle(false);
+$('btnNouvelleCle').onclick = () => creerCle(true);
+$('btnImporterCle').onclick = () => $('fichierCle').click();
+$('fichierCle').onchange = async e => {
+  try {
+    const jwk = JSON.parse(await e.target.files[0].text());
+    await crypto.subtle.importKey('jwk', jwk, CDC.ALGO, false, ['sign']);
+    localStorage.setItem('cdc_cle', JSON.stringify(jwk)); toast('Clé importée'); initFid();
+  } catch (err) { toast('Fichier de clé non valide', 5000); }
+};
+$('btnSauverCle').onclick = () => {
+  const j = localStorage.getItem('cdc_cle'); if (!j) { toast('Pas de clé sur ce téléphone'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], {type: 'application/json'}));
+  a.download = 'cle-fidelite-chant-du-cafe.json'; a.click();
+};
+
+// ================= Écran QR fidélité =================
+let mode = 'T', nombre = 1, minuteur = null, cle = null;
+const PERIODE = 20;
+async function initFid() {
+  cle = await clePrivee();
+  $('fidPasCle').hidden = !!cle; $('fidAvecCle').hidden = !cle;
+  if (!cle) return;
+  const pub = carte && carte.fidelite && carte.fidelite.clePublique, loc = publiqueDe(JSON.parse(localStorage.getItem('cdc_cle')));
+  const ok = pub && pub.x === loc.x && pub.y === loc.y;
+  $('cleEtat').innerHTML = ok ? '<span class="ok">✔ Clé de ce téléphone active dans l\'appli</span>'
+    : '<span class="ko">⚠ Cette clé ne correspond pas à celle publiée : les clients ne pourront pas scanner.</span>';
+  rafraichirQR();
+}
+async function rafraichirQR() {
+  clearInterval(minuteur); if (!cle) return;
+  const txt = await CDC.signer(cle, mode, mode === 'T' ? nombre : 1);
+  CDC.dessinerQR($('qrFid'), txt, 260);
+  let reste = PERIODE; const b = $('barre'); b.style.transition = 'none'; b.style.width = '100%';
+  requestAnimationFrame(() => { b.style.transition = 'width 1s linear'; });
+  minuteur = setInterval(() => { reste--; b.style.width = (reste / PERIODE * 100) + '%'; if (reste <= 0) rafraichirQR(); }, 1000);
+}
+$('moins').onclick = () => { nombre = Math.max(1, nombre - 1); $('nombre').textContent = nombre; rafraichirQR(); };
+$('plus').onclick = () => { nombre = Math.min(10, nombre + 1); $('nombre').textContent = nombre; rafraichirQR(); };
+$('btnModeRec').onclick = () => {
+  mode = mode === 'T' ? 'R' : 'T';
+  $('fidTitre').textContent = mode === 'T' ? 'Donner des tampons' : 'Valider une récompense';
+  $('zoneNombre').style.display = mode === 'T' ? '' : 'none';
+  $('btnModeRec').textContent = mode === 'T' ? '🎁 Valider une récompense' : '☕ Revenir aux tampons';
+  $('fidAide').textContent = mode === 'T' ? 'Le client scanne ce code dans l\'appli (onglet Fidélité). Le code change toutes les 20 secondes.'
+    : 'Le client appuie sur « Utiliser ma récompense » et scanne ce code : sa carte repart à zéro.';
+  rafraichirQR();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichirQR(); });
+
+// ================= Éditeur de la carte =================
+function marquer() { modifie = true; $('etatPub').textContent = 'Changements non publiés'; $('etatPub').className = 'etat ko'; }
+function chargerEdition(c) {
+  edit = JSON.parse(JSON.stringify(c)); edit.infos = edit.infos || {}; edit.fidelite = edit.fidelite || {tampons: 10}; edit.photos = edit.photos || [];
+  document.querySelectorAll('[data-i]').forEach(el => el.value = edit.infos[el.dataset.i] || '');
+  $('fNb').value = edit.fidelite.tampons || 10; $('fRec').value = edit.fidelite.recompense || '';
+  dessinerEditeur(); dessinerPhotos();
+  modifie = false; $('etatPub').textContent = 'À jour'; $('etatPub').className = 'etat ok';
+}
+document.querySelectorAll('[data-i]').forEach(el => el.oninput = () => { edit.infos[el.dataset.i] = el.value.trim(); marquer(); });
+$('fNb').oninput = () => { edit.fidelite.tampons = Math.max(1, parseInt($('fNb').value, 10) || 10); marquer(); };
+$('fRec').oninput = () => { edit.fidelite.recompense = $('fRec').value.trim(); marquer(); };
+
+function dessinerEditeur() {
+  $('editeur').innerHTML = edit.categories.map((c, ci) => `
+    <div class="cat">
+      <div class="cat-tete">
+        <input value="${CDC.esc(c.titre)}" data-c="${ci}" data-f="titre" placeholder="Nom de la catégorie">
+        <button class="mini" data-act="catHaut" data-c="${ci}">↑</button>
+        <button class="mini" data-act="catBas" data-c="${ci}">↓</button>
+        <button class="mini rouge" data-act="catSuppr" data-c="${ci}">✕</button>
+      </div>
+      <label>Sous-titre (facultatif)</label><input value="${CDC.esc(c.sousTitre || '')}" data-c="${ci}" data-f="sousTitre">
+      ${(c.articles || []).map((a, ai) => `
+        <div class="art">
+          <input value="${CDC.esc(a.nom)}" data-c="${ci}" data-a="${ai}" data-f="nom" placeholder="Nom">
+          <input value="${Number(a.prix).toFixed(2)}" data-c="${ci}" data-a="${ai}" data-f="prix" inputmode="decimal" placeholder="Prix €">
+          <input class="desc" value="${CDC.esc(a.desc || '')}" data-c="${ci}" data-a="${ai}" data-f="desc" placeholder="Description (facultatif)">
+          <div class="outils">
+            <label><input type="checkbox" ${a.epuise ? 'checked' : ''} data-c="${ci}" data-a="${ai}" data-f="epuise"> Épuisé</label>
+            <button class="mini" data-act="artHaut" data-c="${ci}" data-a="${ai}">↑</button>
+            <button class="mini" data-act="artBas" data-c="${ci}" data-a="${ai}">↓</button>
+            <button class="mini rouge" data-act="artSuppr" data-c="${ci}" data-a="${ai}">Supprimer</button>
+          </div>
+        </div>`).join('')}
+      <button class="mini" style="margin-top:10px" data-act="artAjout" data-c="${ci}">➕ Ajouter un article</button>
+    </div>`).join('');
+}
+$('editeur').addEventListener('input', e => {
+  const el = e.target, f = el.dataset.f; if (!f) return;
+  const c = edit.categories[el.dataset.c];
+  if (el.dataset.a === undefined) { c[f] = el.value.trim(); if (!c[f]) delete c[f]; }
+  else {
+    const a = c.articles[el.dataset.a];
+    if (f === 'prix') a.prix = parseFloat(el.value.replace(',', '.')) || 0;
+    else if (f === 'epuise') { if (el.checked) a.epuise = true; else delete a.epuise; }
+    else { a[f] = el.value.trim(); if (!a[f] && f !== 'nom') delete a[f]; }
+  }
+  marquer();
+});
+const echanger = (t, i, j) => { if (j < 0 || j >= t.length) return; [t[i], t[j]] = [t[j], t[i]]; };
+$('editeur').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const ci = +b.dataset.c, ai = +b.dataset.a, cats = edit.categories, arts = cats[ci].articles;
+  switch (b.dataset.act) {
+    case 'catHaut': echanger(cats, ci, ci - 1); break;
+    case 'catBas': echanger(cats, ci, ci + 1); break;
+    case 'catSuppr': if (!confirm(`Supprimer la catégorie « ${cats[ci].titre} » et tous ses articles ?`)) return; cats.splice(ci, 1); break;
+    case 'artHaut': echanger(arts, ai, ai - 1); break;
+    case 'artBas': echanger(arts, ai, ai + 1); break;
+    case 'artSuppr': if (!confirm(`Supprimer « ${arts[ai].nom} » ?`)) return; arts.splice(ai, 1); break;
+    case 'artAjout': arts.push({nom: '', prix: 0}); break;
+  }
+  marquer(); dessinerEditeur();
+});
+$('btnAjCat').onclick = () => { edit.categories.push({titre: 'Nouvelle catégorie', articles: []}); marquer(); dessinerEditeur(); };
+
+// ---- Photos ----
+function dessinerPhotos() {
+  $('photos').innerHTML = edit.photos.map((p, k) => `
+    <div class="ph"><img src="${CDC.esc(p.src)}" alt="">
+      <input value="${CDC.esc(p.legende || '')}" data-ph="${k}" placeholder="Légende">
+      <button class="mini rouge" data-phs="${k}">✕</button></div>`).join('') || '<p class="note">Aucune photo pour l\'instant.</p>';
+}
+$('photos').addEventListener('input', e => { const k = e.target.dataset.ph; if (k !== undefined) { edit.photos[k].legende = e.target.value.trim(); marquer(); } });
+$('photos').addEventListener('click', async e => {
+  const k = e.target.dataset.phs; if (k === undefined) return;
+  if (!confirm('Retirer cette photo ?')) return;
+  const [p] = edit.photos.splice(k, 1); dessinerPhotos(); marquer();
+  try { await supprimerFichier(p.src); } catch (err) {}
+});
+$('btnPhoto').onclick = () => gitPret() ? $('fichierPhoto').click() : toast('Renseigne la connexion GitHub dans Réglages');
+function reduire(fichier, max = 1200) {
+  return new Promise((ok, ko) => {
+    const img = new Image(); img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.82).split(',')[1]); URL.revokeObjectURL(img.src);
+    }; img.onerror = ko; img.src = URL.createObjectURL(fichier);
+  });
+}
+$('fichierPhoto').onchange = async e => {
+  const fichiers = [...e.target.files]; e.target.value = '';
+  for (const [k, f] of fichiers.entries()) {
+    try {
+      $('etatPub').textContent = `Envoi photo ${k + 1}/${fichiers.length}…`;
+      const chemin = `photos/${Date.now()}-${k}.jpg`;
+      await ecrireFichier(chemin, await reduire(f), 'Ajout photo');
+      edit.photos.push({src: chemin, legende: ''}); dessinerPhotos(); marquer();
+    } catch (err) { toast('Photo non envoyée : ' + err.message, 5000); }
+  }
+};
+
+// ---- Publier ----
+$('btnPublier').onclick = async () => {
+  if (!gitPret()) { toast('Renseigne la connexion GitHub dans Réglages'); return; }
+  const vides = edit.categories.flatMap(c => c.articles).filter(a => !a.nom);
+  if (vides.length) { toast('Un article n\'a pas de nom'); return; }
+  $('btnPublier').disabled = true; $('etatPub').textContent = 'Publication…';
+  try {
+    // On garde la clé publique actuelle du dépôt (au cas où elle a changé ailleurs)
+    const enLigne = await lireCarteGit();
+    edit.fidelite.clePublique = enLigne.fidelite ? enLigne.fidelite.clePublique : edit.fidelite.clePublique;
+    await ecrireFichier('carte.json', versB64(JSON.stringify(edit, null, 2)), 'Mise à jour de la carte');
+    carte = JSON.parse(JSON.stringify(edit)); modifie = false;
+    $('etatPub').textContent = '✔ Publié ! Visible dans l\'appli d\'ici 1 à 2 minutes.'; $('etatPub').className = 'etat ok';
+  } catch (e) { $('etatPub').textContent = '✖ ' + e.message; $('etatPub').className = 'etat ko'; }
+  $('btnPublier').disabled = false;
+};
+window.addEventListener('beforeunload', e => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+
+// ================= Réglages GitHub =================
+function remplirGit() { const g = git(); $('gOwner').value = g.owner || DEPOT_DEFAUT.owner; $('gRepo').value = g.repo || DEPOT_DEFAUT.repo; $('gToken').value = g.token || ''; }
+$('btnTestGit').onclick = async () => {
+  localStorage.setItem('cdc_git', JSON.stringify({owner: $('gOwner').value.trim(), repo: $('gRepo').value.trim(), token: $('gToken').value.trim()}));
+  $('etatGit').textContent = 'Test…';
+  try { const c = await lireCarteGit(); carte = c; chargerEdition(c); $('carteSansGit').hidden = true; initFid();
+    $('etatGit').innerHTML = '<span class="ok">✔ Connecté, carte chargée</span>'; }
+  catch (e) { $('etatGit').innerHTML = `<span class="ko">✖ ${CDC.esc(e.message)}</span>`; }
+};
+
+// ================= QR de l'appli =================
+const urlAppli = location.origin + location.pathname.replace(/gerant\.html$/, '');
+CDC.dessinerQR($('qrAppli'), urlAppli, 280); $('urlAppli').textContent = urlAppli;
+
+// ================= Démarrage =================
+remplirGit(); $('carteSansGit').hidden = gitPret();
+(gitPret() ? lireCarteGit() : CDC.chargerCarte()).catch(() => CDC.chargerCarte())
+  .then(c => { carte = c; chargerEdition(c); initFid(); })
+  .catch(e => toast('Carte non chargée : ' + e.message, 6000));
+</script>
+</body>
+</html>

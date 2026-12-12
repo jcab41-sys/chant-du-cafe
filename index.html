@@ -222,7 +222,19 @@ $('btnInstaller').onclick = async () => {
   else if (estIOS) $('modalIos').classList.add('ouvert');
 };
 window.addEventListener('appinstalled', () => { $('btnInstaller').style.display = 'none'; toast('Appli installée ☕'); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+  // Nouvelle version de l'appli installée : on recharge une fois
+  let recharge = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recharge && navigator.serviceWorker.controller) { recharge = true; location.reload(); } });
+}
+// Retour sur l'appli (elle reste ouverte en arrière-plan) : on recharge la carte, les prix et la fidélité
+let dernierChargement = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || Date.now() - dernierChargement < 30000) return;
+  dernierChargement = Date.now();
+  CDC.chargerCarte().then(c => { carte = c; afficherCarte(); }).catch(() => {});
+});
 
 // ---------- Démarrage ----------
 if (location.hash === '#fidelite') montrer('fidelite');

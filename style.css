@@ -110,3 +110,11 @@ a { color: var(--caramel); }
 .vrac .prix small { font-weight: 400; color: var(--doux); }
 .insta.avis { background: #fff; color: var(--brun); border: 2px solid var(--creme2); }
 .champ { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--creme2); border-radius: 8px; background: #fff; }
+.vrac { align-items: flex-start; }
+.curseur { margin-top: 8px; }
+.curseur input[type=range] { width: 100%; accent-color: var(--caramel); height: 28px; }
+.poids-prix { font-size: .95rem; color: var(--brun); }
+.formats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.format { border: 1px solid var(--creme2); background: #fff; border-radius: 10px; padding: 6px 10px; color: var(--brun); font-size: .85rem; display: flex; flex-direction: column; align-items: center; }
+.format b { font-size: .9rem; }
+.format.actif { border-color: var(--caramel); background: #fbf1e4; box-shadow: 0 0 0 1px var(--caramel); }

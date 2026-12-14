@@ -199,12 +199,17 @@ function afficherOptions(opt, vrac) {
       <div><div class="etiquette">⭐ Aujourd'hui</div><h2>${CDC.esc(p.titre)}</h2>
       ${p.description ? `<p>${CDC.esc(p.description)}</p>` : ''}${Number(p.prix) > 0 ? `<b>${CDC.prix(p.prix)}</b>` : ''}</div></div>` : '';
   // Rayon vrac
+  const poids = g => g >= 1000 ? (g / 1000).toString().replace('.', ',') + ' kg' : g + ' g';
+  const choixPrix = (v, i) => v.mode === 'formats'
+    ? `<div class="formats">${(v.formats || []).map((f, j) => `<button class="format${j === 0 ? ' actif' : ''}" data-v="${i}" data-prix="${f.prix}">${poids(f.g)}<b>${CDC.prix(f.prix)}</b></button>`).join('')}</div>`
+    : `<div class="curseur"><input type="range" min="10" max="1000" step="10" value="100" data-v="${i}" data-p100="${v.prix100 || 0}">
+       <div class="poids-prix" id="pp${i}">100 g → <b>${CDC.prix(v.prix100 || 0)}</b></div></div>`;
   const rayon = (type, titre) => {
-    const l = vrac.filter(v => v.type === type); if (!l.length) return '';
-    return `<h3 class="vrac-titre">${titre}</h3>` + l.map(v => `<div class="vrac">
+    const l = vrac.map((v, i) => [v, i]).filter(([v]) => v.type === type); if (!l.length) return '';
+    return `<h3 class="vrac-titre">${titre}</h3>` + l.map(([v, i]) => `<div class="vrac">
       ${v.photo ? `<img src="${v.photo}" alt="" loading="lazy">` : '<div class="vrac-vide">🫖</div>'}
-      <div class="vrac-txt"><b>${CDC.esc(v.nom)}</b>${v.description ? `<span class="desc">${CDC.esc(v.description)}</span>` : ''}</div>
-      <span class="prix">${CDC.prix(v.prix100)}<small> / 100 g</small></span></div>`).join('');
+      <div class="vrac-txt"><b>${CDC.esc(v.nom)}</b>${v.description ? `<span class="desc">${CDC.esc(v.description)}</span>` : ''}
+        ${v.mode === 'formats' ? '' : `<span class="desc">${CDC.prix(v.prix100 || 0)} les 100 g</span>`}${choixPrix(v, i)}</div></div>`).join('');
   };
   $('vracZone').innerHTML = vrac.length ? `<section class="categorie" id="vrac"><h2>Thé &amp; café en vrac</h2>
     <div class="sous">Au poids, à emporter</div>${rayon('the', '🍃 Thés')}${rayon('cafe', '☕ Cafés')}</section>` : '';
@@ -226,6 +231,17 @@ function afficherOptions(opt, vrac) {
     try { if (navigator.share) await navigator.share({title: 'Le Chant du café', text: 'Viens découvrir Le Chant du café !', url}); else { await navigator.clipboard.writeText(url); toast('Lien copié'); } } catch (e) {}
   };
 }
+
+// Rayon vrac : curseur de poids et choix du format
+$('vracZone').addEventListener('input', e => {
+  const r = e.target; if (r.type !== 'range') return;
+  const g = +r.value, prix = Math.round(g * +r.dataset.p100) / 100;
+  $('pp' + r.dataset.v).innerHTML = `${g >= 1000 ? '1 kg' : g + ' g'} → <b>${CDC.prix(prix)}</b>`;
+});
+$('vracZone').addEventListener('click', e => {
+  const b = e.target.closest('.format'); if (!b) return;
+  b.parentNode.querySelectorAll('.format').forEach(x => x.classList.toggle('actif', x === b));
+});
 
 // ---------- Anniversaire ----------
 function anniv() { try { return JSON.parse(localStorage.getItem('cdc_anniv')) || null; } catch (e) { return null; } }

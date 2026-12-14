@@ -611,7 +611,7 @@ const OPTIONS = [
   ['anniversaire', '🎂 Cadeau d\'anniversaire', 'Le client enregistre sa date. Au comptoir : Fidélité → 🎂 Anniv.'],
   ['parrainage', '🤝 Parrainage', 'Le parrain gagne 1 tampon Consommations quand son ami vient. Au comptoir : Fidélité → Tampons.'],
   ['allergenes', '🥜 Allergènes et « fait maison »', 'À cocher pour chaque article dans ✏️ Carte.'],
-  ['vrac', '🫖 Rayon thé et café en vrac', 'Prix au 100 g, photo, description.'],
+  ['vrac', '🫖 Rayon thé et café en vrac', 'Pour chaque produit : prix au 100 g (curseur de poids) ou prix par format.'],
   ['avis', '🔎 Avis Google', 'Bouton « Laisser un avis » dans l\'onglet Infos.']
 ];
 function champ(k, ch, lib, type = 'text', extra = '') {
@@ -631,10 +631,18 @@ function corpsOption(k) {
     case 'avis': return champ(k, 'lien', 'Lien Google pour laisser un avis', 'url', 'placeholder="https://g.page/r/..."') +
       '<p class="note">Google Maps → ta fiche → « Demander des avis » ou « Partager » → copier le lien.</p>';
     case 'vrac': return vracListe.map((v, i) => `<div class="vrac-ed">
-        <div class="ligne"><select data-vi="${i}" data-vch="type"><option value="the" ${v.type === 'the' ? 'selected' : ''}>🍃 Thé</option><option value="cafe" ${v.type === 'cafe' ? 'selected' : ''}>☕ Café</option></select>
-        <input data-vi="${i}" data-vch="prix100" value="${Number(v.prix100 || 0).toFixed(2)}" inputmode="decimal" placeholder="€ / 100 g"></div>
+        <select data-vi="${i}" data-vch="type"><option value="the" ${v.type === 'the' ? 'selected' : ''}>🍃 Thé</option><option value="cafe" ${v.type === 'cafe' ? 'selected' : ''}>☕ Café</option></select>
         <input data-vi="${i}" data-vch="nom" value="${CDC.esc(v.nom || '')}" placeholder="Nom (ex : Earl Grey)" style="margin-top:6px">
         <input data-vi="${i}" data-vch="description" value="${CDC.esc(v.description || '')}" placeholder="Description / origine" style="margin-top:6px">
+        <label>Comment est fixé le prix ?</label>
+        <select data-vi="${i}" data-vch="mode"><option value="poids" ${v.mode !== 'formats' ? 'selected' : ''}>Prix au 100 g (le client choisit le poids : 10 g à 1 kg)</option>
+          <option value="formats" ${v.mode === 'formats' ? 'selected' : ''}>Prix par format (ex : 250 g = 14 €)</option></select>
+        ${v.mode === 'formats'
+          ? (v.formats || []).map((f, j) => `<div class="ligne" style="margin-top:6px;grid-template-columns:1fr 1fr auto">
+              <input data-vi="${i}" data-fj="${j}" data-fch="g" value="${f.g || ''}" inputmode="numeric" placeholder="Grammes">
+              <input data-vi="${i}" data-fj="${j}" data-fch="prix" value="${f.prix ? Number(f.prix).toFixed(2) : ''}" inputmode="decimal" placeholder="Prix €">
+              <button class="mini rouge" data-fsuppr="${i}:${j}">✕</button></div>`).join('') + `<button class="mini" style="margin-top:6px" data-fajout="${i}">➕ Ajouter un format</button>`
+          : `<input data-vi="${i}" data-vch="prix100" value="${Number(v.prix100 || 0).toFixed(2)}" inputmode="decimal" placeholder="Prix pour 100 g (€)" style="margin-top:6px">`}
         <div style="display:flex;gap:6px;align-items:center;margin-top:6px">${v.photo ? `<img src="${v.photo}">` : ''}
           <button class="mini" data-photo="v${i}">📷 Photo</button>
           <button class="mini" data-vmonte="${i}">↑</button>
@@ -657,7 +665,11 @@ function marquerOpt() { optModif = true; $('etatOpt').textContent = 'Changements
 $('listeOptions').addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.actif) { optionsCafe[el.dataset.actif].actif = el.checked; marquerOpt(); dessinerOptions(); }
-  else if (el.tagName === 'SELECT' && el.dataset.vi !== undefined) { vracListe[el.dataset.vi].type = el.value; marquerOpt(); }
+  else if (el.tagName === 'SELECT' && el.dataset.vi !== undefined) {
+    const v = vracListe[el.dataset.vi]; v[el.dataset.vch] = el.value; v.modifie = true;
+    if (el.dataset.vch === 'mode' && el.value === 'formats' && !(v.formats || []).length) v.formats = [{g: 100, prix: 0}, {g: 250, prix: 0}];
+    marquerOpt(); if (el.dataset.vch === 'mode') dessinerOptions();
+  }
 });
 $('listeOptions').addEventListener('input', e => {
   const el = e.target;
@@ -665,6 +677,10 @@ $('listeOptions').addEventListener('input', e => {
     let v = el.value; if (el.dataset.och === 'prix') v = parseFloat(v.replace(',', '.')) || 0;
     if (el.dataset.och === 'jours') v = Math.max(1, Math.min(31, parseInt(v, 10) || 7));
     optionsCafe[el.dataset.ok][el.dataset.och] = v; marquerOpt();
+  } else if (el.dataset.fj !== undefined) {
+    const v = vracListe[el.dataset.vi], f = v.formats[el.dataset.fj];
+    f[el.dataset.fch] = el.dataset.fch === 'g' ? (parseInt(el.value, 10) || 0) : (parseFloat(el.value.replace(',', '.')) || 0);
+    v.modifie = true; marquerOpt();
   } else if (el.dataset.vi !== undefined && el.tagName !== 'SELECT') {
     vracListe[el.dataset.vi][el.dataset.vch] = el.dataset.vch === 'prix100' ? (parseFloat(el.value.replace(',', '.')) || 0) : el.value.trim();
     vracListe[el.dataset.vi].modifie = true; marquerOpt();
@@ -674,6 +690,8 @@ $('listeOptions').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.photo) { photoCible = d.photo; $('fichierOpt').click(); return; }
   if (d.sansphoto) optionsCafe.platDuJour.photo = '';
+  else if (d.fajout !== undefined) { const v = vracListe[+d.fajout]; (v.formats = v.formats || []).push({g: 0, prix: 0}); v.modifie = true; }
+  else if (d.fsuppr !== undefined) { const [i, j] = d.fsuppr.split(':').map(Number); vracListe[i].formats.splice(j, 1); vracListe[i].modifie = true; }
   else if (d.vajout !== undefined) vracListe.push({id: 'v' + Date.now(), type: 'the', nom: '', description: '', prix100: 0, photo: '', ordre: Date.now(), modifie: true});
   else if (d.vsuppr !== undefined) { if (!confirm('Supprimer ce produit ?')) return; const [v] = vracListe.splice(+d.vsuppr, 1); vracSupprimes.push(v.id); }
   else if (d.vmonte !== undefined) { const i = +d.vmonte; if (i > 0) { [vracListe[i - 1], vracListe[i]] = [vracListe[i], vracListe[i - 1]]; vracListe.forEach((v, j) => { v.ordre = j; v.modifie = true; }); } }
@@ -689,6 +707,10 @@ $('fichierOpt').onchange = async e => {
 };
 $('btnOptions').onclick = async () => {
   if (vracListe.some(v => !v.nom)) { toast('Un produit du rayon vrac n\'a pas de nom'); return; }
+  for (const v of vracListe) if (v.mode === 'formats') {
+    v.formats = (v.formats || []).filter(f => f.g > 0).sort((a, b) => a.g - b.g);
+    if (!v.formats.length || v.formats.some(f => !(f.prix > 0))) { toast(`« ${v.nom} » : indique au moins un format avec son prix`); return; }
+  }
   $('btnOptions').disabled = true; $('etatOpt').textContent = 'Enregistrement…';
   try {
     const ancien = CDC.options(await lireDoc('site/options')).message, m = optionsCafe.message;

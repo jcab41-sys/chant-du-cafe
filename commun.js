@@ -33,7 +33,7 @@ const CDC = {
       if (!r.ok) throw new Error('Firebase ' + r.status);
       return JSON.parse((await r.json()).fields.json.stringValue);
     };
-    const [carte, infos, modo, fid] = await Promise.all(['site/carte', 'site/infos', 'site/infosModo', 'site/fidelite'].map(lire));
+    const [carte, infos, modo, fid, options] = await Promise.all(['site/carte', 'site/infos', 'site/infosModo', 'site/fidelite', 'site/options'].map(lire));
     if (!carte) throw new Error('carte vide');
     let photos = [];
     try {
@@ -41,7 +41,12 @@ const CDC = {
       if (r.ok) photos = ((await r.json()).documents || []).map(d => JSON.parse(d.fields.json.stringValue))
         .sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map(p => ({src: p.data, legende: p.legende}));
     } catch (e) {}
-    return {infos: {...(infos || {}), ...(modo || {})}, fidelite: fid || {tampons: 10},
+    let vrac = [];
+    try {
+      const r = await fetch(`${base}/vrac?pageSize=200`);
+      if (r.ok) vrac = ((await r.json()).documents || []).map(d => JSON.parse(d.fields.json.stringValue)).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+    } catch (e) {}
+    return {options: options || {}, vrac, infos: {...(infos || {}), ...(modo || {})}, fidelite: fid || {tampons: 10},
       categories: carte.categories || [], instagramPosts: carte.instagramPosts || [], photos};
   },
 
@@ -76,8 +81,26 @@ const CDC = {
   },
   autreCarte: k => k === 'C' ? 'S' : 'C',
 
+  // ---------- Options activables (espace gérant → Options) ----------
+  ALLERGENES: ['Gluten', 'Crustacés', 'Œufs', 'Poissons', 'Arachides', 'Soja', 'Lait', 'Fruits à coque',
+    'Céleri', 'Moutarde', 'Sésame', 'Sulfites', 'Lupin', 'Mollusques'],
+  options(o) {
+    o = o || {};
+    const d = {
+      message: {actif: false, titre: '', texte: '', id: ''},
+      platDuJour: {actif: false, titre: '', description: '', prix: 0, photo: ''},
+      anniversaire: {actif: false, cadeau: '1 boisson offerte', jours: 7},
+      parrainage: {actif: false},
+      allergenes: {actif: false},
+      vrac: {actif: false},
+      avis: {actif: false, lien: ''}
+    };
+    for (const k in d) d[k] = {...d[k], ...(o[k] || {})};
+    return d;
+  },
+
   // ---------- Codes fidélité signés ----------
-  // Format du QR : CDC2|horodatage|carte(C/S)|action(T=tampon, R=récompense, X=déplacer vers l'autre carte)|nombre|code unique|signature
+  // Format du QR : CDC2|horodatage|carte(C/S)|action(T=tampon, R=récompense, X=déplacer vers l'autre carte, A=cadeau anniversaire)|nombre|code unique|signature
   ALGO: {name: 'ECDSA', namedCurve: 'P-256'},
   SIGN: {name: 'ECDSA', hash: 'SHA-256'},
   VALIDITE_S: 120,
@@ -100,7 +123,7 @@ const CDC = {
     const ok = await crypto.subtle.verify(CDC.SIGN, cle, CDC.deb64u(sig), new TextEncoder().encode(`${t}|${carte}|${action}|${nombre}|${n}`));
     if (!ok) throw new Error('Code non valide.');
     if (Math.abs(Date.now() / 1000 - Number(t)) > CDC.VALIDITE_S) throw new Error('Code expiré : demande un nouveau QR code au comptoir.');
-    if (!CDC.CARTES.includes(carte) || !'TRX'.includes(action)) throw new Error('Code inconnu.');
+    if (!CDC.CARTES.includes(carte) || !'TRXA'.includes(action)) throw new Error('Code inconnu.');
     return {carte, action, nombre: Math.max(1, Math.min(10, parseInt(nombre, 10) || 1)), code: n};
   },
 

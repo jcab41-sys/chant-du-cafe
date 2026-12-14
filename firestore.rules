@@ -8,10 +8,10 @@ service cloud.firestore {
     function admin() { return equipe() && get(roleDoc()).data.role == 'admin'; }
     function initFaite() { return exists(/databases/$(db)/documents/site/init); }
 
-    // carte, infosModo : toute l'équipe ; infos, fidelite, cleFidelite : administrateur seulement
+    // carte, infosModo, options : toute l'équipe ; infos, fidelite, cleFidelite : administrateur seulement
     match /site/{d} {
       allow read: if d != 'cleFidelite' || equipe();
-      allow create, update: if (d in ['carte', 'infosModo'] && equipe())
+      allow create, update: if (d in ['carte', 'infosModo', 'options'] && equipe())
                             || (d in ['infos', 'fidelite', 'cleFidelite'] && admin())
                             || (d == 'init' && connecte() && !initFaite()
                                 && getAfter(roleDoc()).data.role == 'admin');
@@ -19,6 +19,12 @@ service cloud.firestore {
     }
 
     match /photos/{id} {
+      allow read: if true;
+      allow write: if equipe();
+    }
+
+    // Rayon thé et café en vrac
+    match /vrac/{id} {
       allow read: if true;
       allow write: if equipe();
     }
@@ -31,7 +37,7 @@ service cloud.firestore {
                     && request.resource.data.nom is string && request.resource.data.nom.size() >= 2 && request.resource.data.nom.size() <= 80
                     && request.resource.data.email is string && request.resource.data.email.size() <= 120
                     && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
-                    && request.resource.data.carte in ['C', 'S']
+                    && request.resource.data.carte in ['C', 'S', 'A']
                     && request.resource.data.code == code && code.size() <= 16
                     && request.resource.data.date is timestamp
                     && (!('recompense' in request.resource.data) || (request.resource.data.recompense is string && request.resource.data.recompense.size() <= 120));

@@ -30,6 +30,10 @@ Adresse : https://jcab41-sys.github.io/chant-du-cafe/
 6. Coller cet objet dans `firebase-config.js` à la place de `null`.
 7. Ouvrir gerant.html → « Première installation » → créer le compte administrateur (la carte actuelle est importée).
 
+## Options (espace gérant → ⚙️ Options, toute l'équipe)
+Chaque option a un bouton marche / arrêt : éteinte, les clients ne la voient pas.
+Message « Nouveau », plat ou boisson du jour, cadeau d'anniversaire, parrainage, allergènes et « fait maison », rayon thé / café en vrac, avis Google.
+
 ## Fidélité
 Deux cartes : ☕ Consommations et 🫖 Thé / café en sachet ou vrac (nom, nombre de tampons et récompense réglables par l'administrateur).
 Au comptoir (onglet Fidélité de l'espace gérant) : choisir la carte, puis Tampons, Récompense ou Corriger (déplacer un tampon mis sur la mauvaise carte).

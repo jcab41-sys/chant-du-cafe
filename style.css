@@ -94,3 +94,19 @@ a { color: var(--caramel); }
 .carteS .tampon.plein { background: #4f7a3a url(img/sachet.png) center/cover; }
 .modal .lab { display: block; font-size: .85rem; color: var(--doux); margin: 10px 0 3px; }
 .modal .champ { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--creme2); border-radius: 8px; }
+
+/* Options : plat du jour, allergènes, vrac, avis */
+.plat { display: flex; gap: 14px; align-items: center; border-left: 6px solid var(--caramel); }
+.plat img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; flex: none; }
+.plat h2 { margin: 2px 0 4px; } .plat p { margin: 0 0 6px; color: var(--doux); font-size: .92rem; }
+.etiquette { display: inline-block; background: var(--caramel); color: #fff; font-size: .75rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.badges { display: block; margin-top: 3px; }
+.badge-fm { display: inline-block; font-size: .72rem; font-weight: 600; color: #3f6430; background: #e5efdc; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
+.al { font-size: .75rem; color: var(--doux); font-style: italic; }
+.vrac-titre { font-family: var(--titre); color: var(--brun); margin: 16px 0 4px; font-size: 1.05rem; }
+.vrac { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px dotted #cfbb9c; }
+.vrac img, .vrac-vide { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; background: var(--creme2); display: grid; place-items: center; font-size: 1.5rem; }
+.vrac-txt { flex: 1; } .vrac-txt .desc { display: block; color: var(--doux); font-size: .85rem; }
+.vrac .prix small { font-weight: 400; color: var(--doux); }
+.insta.avis { background: #fff; color: var(--brun); border: 2px solid var(--creme2); }
+.champ { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--creme2); border-radius: 8px; background: #fff; }

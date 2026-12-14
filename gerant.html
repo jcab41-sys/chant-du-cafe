@@ -50,7 +50,7 @@
   .choix button { border: 2px solid var(--creme2); background: #fff; border-radius: 12px; padding: 12px 6px; font-weight: 600; color: var(--brun); }
   .choix button.actif.C { background: var(--brun); border-color: var(--brun); color: #fff; }
   .choix button.actif.S { background: #4f7a3a; border-color: #4f7a3a; color: #fff; }
-  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; margin-bottom: 8px; }
   .modes button { border: 1px solid var(--creme2); background: #fff; border-radius: 10px; padding: 9px 4px; font-size: .85rem; color: var(--brun); }
   .modes button.actif { background: var(--caramel); border-color: var(--caramel); color: #fff; }
   #fidAvecCle.carteS { border-top: 6px solid #4f7a3a; } #fidAvecCle.carteC { border-top: 6px solid var(--brun); }
@@ -58,6 +58,25 @@
   .bandeau.C { background: var(--brun); } .bandeau.S { background: #4f7a3a; }
   .rec { padding: 10px 0; border-bottom: 1px solid var(--creme2); font-size: .92rem; }
   .rec small { color: var(--doux); }
+  .opt { border: 1px solid var(--creme2); border-radius: 14px; padding: 14px; margin-top: 12px; background: #fff; }
+  .opt.on { border-color: var(--caramel); background: #fffaf2; }
+  .opt-tete { display: flex; align-items: center; gap: 10px; }
+  .opt-tete b { flex: 1; font-size: 1.02rem; }
+  .opt-corps { margin-top: 6px; } .opt:not(.on) .opt-corps { display: none; }
+  .switch { position: relative; width: 52px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #cfc3b2; border-radius: 999px; transition: .2s; }
+  .switch span::before { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: #4f7a3a; } .switch input:checked + span::before { transform: translateX(22px); }
+  .etatOpt { font-size: .78rem; font-weight: 700; color: var(--doux); } .opt.on .etatOpt { color: #3f6430; }
+  .vrac-ed { border: 1px dashed var(--creme2); border-radius: 10px; padding: 10px; margin-top: 8px; }
+  .vrac-ed .ligne { display: grid; grid-template-columns: 1fr 90px; gap: 6px; }
+  .vrac-ed img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+  details.alg { grid-column: 1 / -1; font-size: .85rem; }
+  details.alg summary { color: var(--caramel); cursor: pointer; }
+  .alg-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .alg-liste label { display: flex; gap: 4px; align-items: center; margin: 0; border: 1px solid var(--creme2); border-radius: 999px; padding: 4px 9px; color: var(--texte); background: #fff; }
+  .alg-liste input { width: auto; }
   @media print { body * { visibility: hidden; } #affiche, #affiche * { visibility: visible; } #affiche { position: absolute; inset: 0; } }
 </style>
 </head>
@@ -103,6 +122,7 @@
 <nav class="menu">
   <button class="actif" data-p="fid">🎟️ Fidélité</button>
   <button data-p="carte">✏️ Carte</button>
+  <button data-p="options">⚙️ Options</button>
   <button data-p="recompenses">🧾 Récompenses</button>
   <button data-p="equipe" data-admin>👥 Équipe</button>
   <button data-p="qr">🔳 QR</button>
@@ -127,6 +147,7 @@
       <button data-mode="T" class="actif">Tampons</button>
       <button data-mode="R">🎁 Récompense</button>
       <button data-mode="X">↔ Corriger</button>
+      <button data-mode="A" id="modeAnniv" hidden>🎂 Anniv.</button>
     </div>
     <div class="bandeau C" id="bandeau"></div>
     <div class="compte" id="zoneNombre"><button id="moins">−</button><b id="nombre">1</b><button id="plus">+</button></div>
@@ -174,6 +195,19 @@
     <button class="btn" id="btnPublier" style="margin:0">📤 Publier les changements</button>
     <div class="etat" id="etatPub">À jour</div>
   </div>
+</section>
+
+<section class="vue" id="p-options">
+  <div class="bloc">
+    <h2>Options de l'appli</h2>
+    <p class="note" style="margin-top:0">Option éteinte = les clients ne la voient pas. Allume, remplis, puis « Enregistrer ».</p>
+    <div id="listeOptions"></div>
+  </div>
+  <div class="publier">
+    <button class="btn" id="btnOptions" style="margin:0">💾 Enregistrer les options</button>
+    <div class="etat" id="etatOpt">À jour</div>
+  </div>
+  <input type="file" id="fichierOpt" accept="image/*" hidden>
 </section>
 
 <section class="vue" id="p-recompenses">
@@ -338,7 +372,11 @@ document.querySelectorAll('.menu button').forEach(b => b.onclick = () => {
 // ================= Données =================
 let fid = null;
 async function chargerTout() {
-  const [c, infos, modo, f] = await Promise.all(['site/carte', 'site/infos', 'site/infosModo', 'site/fidelite'].map(lireDoc));
+  const [c, infos, modo, f, o] = await Promise.all(['site/carte', 'site/infos', 'site/infosModo', 'site/fidelite', 'site/options'].map(lireDoc));
+  optionsCafe = CDC.options(o);
+  const vs = await F.getDocs(F.collection(db, 'vrac'));
+  vracListe = vs.docs.map(d => ({id: d.id, ...JSON.parse(d.data().json)})).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+  vracSupprimes = []; dessinerOptions();
   fid = f || {tampons: 10, recompense: '', clePublique: null};
   const ps = await F.getDocs(F.collection(db, 'photos'));
   const photos = ps.docs.map(d => ({id: d.id, ...JSON.parse(d.data().json)})).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
@@ -381,18 +419,22 @@ function majEcranFid() {
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('actif', b.dataset.mode === mode));
   $('fidAvecCle').className = 'bloc carte' + carteSel;
   $('bandeau').className = 'bandeau ' + carteSel;
-  $('zoneNombre').style.display = mode === 'R' ? 'none' : '';
+  $('zoneNombre').style.display = mode === 'R' || mode === 'A' ? 'none' : '';
+  $('choixCarte').style.display = mode === 'A' ? 'none' : '';
   const nb = `${nombre} tampon${nombre > 1 ? 's' : ''}`;
+  if (mode === 'A') { $('bandeau').className = 'bandeau C'; $('bandeau').textContent = `🎂 Cadeau d'anniversaire : ${CDC.options(optionsCafe).anniversaire.cadeau}`;
+    $('fidAide').textContent = 'Le client appuie sur « Utiliser mon cadeau », donne son nom et son e-mail, puis scanne ce code.'; return; }
   $('bandeau').textContent = mode === 'T' ? `${nb} sur la carte ${R[carteSel].nom}`
     : mode === 'R' ? `Récompense : ${R[carteSel].recompense}`
     : `Déplacer ${nb} : ${R[carteSel].nom} → ${R[autre].nom}`;
   $('fidAide').textContent = mode === 'T' ? 'Le client appuie sur « Scanner le code du comptoir » et scanne ce code. Il change toutes les 20 secondes.'
     : mode === 'R' ? 'Le client appuie sur « Utiliser ma récompense », donne son nom et son e-mail, puis scanne ce code : sa carte repart à zéro.'
     : 'Erreur de carte : le client scanne ce code et le ou les tampons passent sur l\'autre carte.';
+  if (mode === 'T' && carteSel === 'C' && CDC.options(optionsCafe).parrainage.actif) $('fidAide').textContent += ' Parrainage : donne ici 1 tampon au parrain.';
 }
 async function rafraichirQR() {
   clearInterval(minuteur); majEcranFid(); if (!cle) return;
-  const txt = await CDC.signer(cle, carteSel, mode, mode === 'R' ? 1 : nombre);
+  const txt = await CDC.signer(cle, carteSel, mode, mode === 'R' || mode === 'A' ? 1 : nombre);
   CDC.dessinerQR($('qrFid'), txt, 260);
   let reste = PERIODE; const b = $('barre'); b.style.transition = 'none'; b.style.width = '100%';
   requestAnimationFrame(() => { b.style.transition = 'width 1s linear'; });
@@ -447,6 +489,11 @@ function dessinerEditeur() {
           <input value="${CDC.esc(a.nom)}" data-c="${ci}" data-a="${ai}" data-f="nom" placeholder="Nom">
           <input value="${Number(a.prix).toFixed(2)}" data-c="${ci}" data-a="${ai}" data-f="prix" inputmode="decimal" placeholder="Prix €">
           <input class="desc" value="${CDC.esc(a.desc || '')}" data-c="${ci}" data-a="${ai}" data-f="desc" placeholder="Description (facultatif)">
+          <details class="alg"><summary>Fait maison / allergènes${a.faitMaison ? ' · ✔ fait maison' : ''}${(a.allergenes || []).length ? ' · ' + a.allergenes.length + ' allergène(s)' : ''}</summary>
+            <div class="alg-liste">
+              <label style="border-color:#4f7a3a"><input type="checkbox" ${a.faitMaison ? 'checked' : ''} data-c="${ci}" data-a="${ai}" data-f="faitMaison"> Fait maison</label>
+              ${CDC.ALLERGENES.map(x => `<label><input type="checkbox" ${(a.allergenes || []).includes(x) ? 'checked' : ''} data-c="${ci}" data-a="${ai}" data-alg="${x}"> ${x}</label>`).join('')}
+            </div></details>
           <div class="outils">
             <label><input type="checkbox" ${a.epuise ? 'checked' : ''} data-c="${ci}" data-a="${ai}" data-f="epuise"> Épuisé</label>
             <button class="mini" data-act="artHaut" data-c="${ci}" data-a="${ai}">↑</button>
@@ -458,13 +505,20 @@ function dessinerEditeur() {
     </div>`).join('');
 }
 $('editeur').addEventListener('input', e => {
-  const el = e.target, f = el.dataset.f; if (!f) return;
+  const el = e.target;
+  if (el.dataset.alg) {
+    const a = edit.categories[el.dataset.c].articles[el.dataset.a], l = new Set(a.allergenes || []);
+    el.checked ? l.add(el.dataset.alg) : l.delete(el.dataset.alg);
+    a.allergenes = CDC.ALLERGENES.filter(x => l.has(x)); if (!a.allergenes.length) delete a.allergenes;
+    marquer(); return;
+  }
+  const f = el.dataset.f; if (!f) return;
   const c = edit.categories[el.dataset.c];
   if (el.dataset.a === undefined) { c[f] = el.value.trim(); if (!c[f] && f !== 'titre') delete c[f]; }
   else {
     const a = c.articles[el.dataset.a];
     if (f === 'prix') a.prix = parseFloat(el.value.replace(',', '.')) || 0;
-    else if (f === 'epuise') { if (el.checked) a.epuise = true; else delete a.epuise; }
+    else if (f === 'epuise' || f === 'faitMaison') { if (el.checked) a[f] = true; else delete a[f]; }
     else { a[f] = el.value.trim(); if (!a[f] && f !== 'nom') delete a[f]; }
   }
   marquer();
@@ -547,7 +601,108 @@ $('btnPublier').onclick = async () => {
   } catch (e) { $('etatPub').textContent = '✖ ' + messageErreur(e); $('etatPub').className = 'etat ko'; }
   $('btnPublier').disabled = false;
 };
-window.addEventListener('beforeunload', e => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (modifie || optModif) { e.preventDefault(); e.returnValue = ''; } });
+
+// ================= Options (toute l'équipe) =================
+let optionsCafe = CDC.options({}), vracListe = [], vracSupprimes = [], optModif = false, photoCible = null;
+const OPTIONS = [
+  ['message', '📣 Message « Nouveau »', 'S\'affiche une fois à l\'ouverture de l\'appli.'],
+  ['platDuJour', '⭐ Plat ou boisson du jour', 'Mis en avant en haut de la carte.'],
+  ['anniversaire', '🎂 Cadeau d\'anniversaire', 'Le client enregistre sa date. Au comptoir : Fidélité → 🎂 Anniv.'],
+  ['parrainage', '🤝 Parrainage', 'Le parrain gagne 1 tampon Consommations quand son ami vient. Au comptoir : Fidélité → Tampons.'],
+  ['allergenes', '🥜 Allergènes et « fait maison »', 'À cocher pour chaque article dans ✏️ Carte.'],
+  ['vrac', '🫖 Rayon thé et café en vrac', 'Prix au 100 g, photo, description.'],
+  ['avis', '🔎 Avis Google', 'Bouton « Laisser un avis » dans l\'onglet Infos.']
+];
+function champ(k, ch, lib, type = 'text', extra = '') {
+  const v = optionsCafe[k][ch] ?? '';
+  return type === 'textarea' ? `<label>${lib}</label><textarea data-ok="${k}" data-och="${ch}" ${extra}>${CDC.esc(v)}</textarea>`
+    : `<label>${lib}</label><input type="${type}" data-ok="${k}" data-och="${ch}" value="${CDC.esc(v)}" ${extra}>`;
+}
+function corpsOption(k) {
+  const o = optionsCafe[k];
+  switch (k) {
+    case 'message': return champ(k, 'titre', 'Titre', 'text', 'placeholder="ex : Nouvelle gaufre !"') + champ(k, 'texte', 'Message', 'textarea');
+    case 'platDuJour': return champ(k, 'titre', 'Nom', 'text', 'placeholder="ex : Gaufre saumon"') + champ(k, 'description', 'Description') +
+      champ(k, 'prix', 'Prix (€, 0 = pas de prix)', 'text', 'inputmode="decimal"') +
+      `<label>Photo</label>${o.photo ? `<img src="${o.photo}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;display:block">` : ''}
+       <button class="mini" data-photo="plat">📷 ${o.photo ? 'Changer' : 'Ajouter'} la photo</button> ${o.photo ? '<button class="mini rouge" data-sansphoto="plat">Retirer</button>' : ''}`;
+    case 'anniversaire': return champ(k, 'cadeau', 'Cadeau offert') + champ(k, 'jours', 'Valable combien de jours (à partir du jour J)', 'number', 'min="1" max="31"');
+    case 'avis': return champ(k, 'lien', 'Lien Google pour laisser un avis', 'url', 'placeholder="https://g.page/r/..."') +
+      '<p class="note">Google Maps → ta fiche → « Demander des avis » ou « Partager » → copier le lien.</p>';
+    case 'vrac': return vracListe.map((v, i) => `<div class="vrac-ed">
+        <div class="ligne"><select data-vi="${i}" data-vch="type"><option value="the" ${v.type === 'the' ? 'selected' : ''}>🍃 Thé</option><option value="cafe" ${v.type === 'cafe' ? 'selected' : ''}>☕ Café</option></select>
+        <input data-vi="${i}" data-vch="prix100" value="${Number(v.prix100 || 0).toFixed(2)}" inputmode="decimal" placeholder="€ / 100 g"></div>
+        <input data-vi="${i}" data-vch="nom" value="${CDC.esc(v.nom || '')}" placeholder="Nom (ex : Earl Grey)" style="margin-top:6px">
+        <input data-vi="${i}" data-vch="description" value="${CDC.esc(v.description || '')}" placeholder="Description / origine" style="margin-top:6px">
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px">${v.photo ? `<img src="${v.photo}">` : ''}
+          <button class="mini" data-photo="v${i}">📷 Photo</button>
+          <button class="mini" data-vmonte="${i}">↑</button>
+          <button class="mini rouge" data-vsuppr="${i}">Supprimer</button></div></div>`).join('') +
+      '<button class="mini" style="margin-top:10px" data-vajout>➕ Ajouter un thé ou un café</button>';
+    default: return '';
+  }
+}
+function dessinerOptions() {
+  $('listeOptions').innerHTML = OPTIONS.map(([k, titre, aide]) => `
+    <div class="opt ${optionsCafe[k].actif ? 'on' : ''}">
+      <div class="opt-tete"><b>${titre}</b><span class="etatOpt">${optionsCafe[k].actif ? 'ACTIVÉ' : 'ÉTEINT'}</span>
+        <label class="switch"><input type="checkbox" data-actif="${k}" ${optionsCafe[k].actif ? 'checked' : ''}><span></span></label></div>
+      <p class="note" style="margin:4px 0 0">${aide}</p>
+      <div class="opt-corps">${corpsOption(k)}</div>
+    </div>`).join('');
+  $('modeAnniv').hidden = !optionsCafe.anniversaire.actif;
+}
+function marquerOpt() { optModif = true; $('etatOpt').textContent = 'Changements non enregistrés'; $('etatOpt').className = 'etat ko'; }
+$('listeOptions').addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.actif) { optionsCafe[el.dataset.actif].actif = el.checked; marquerOpt(); dessinerOptions(); }
+  else if (el.tagName === 'SELECT' && el.dataset.vi !== undefined) { vracListe[el.dataset.vi].type = el.value; marquerOpt(); }
+});
+$('listeOptions').addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.ok) {
+    let v = el.value; if (el.dataset.och === 'prix') v = parseFloat(v.replace(',', '.')) || 0;
+    if (el.dataset.och === 'jours') v = Math.max(1, Math.min(31, parseInt(v, 10) || 7));
+    optionsCafe[el.dataset.ok][el.dataset.och] = v; marquerOpt();
+  } else if (el.dataset.vi !== undefined && el.tagName !== 'SELECT') {
+    vracListe[el.dataset.vi][el.dataset.vch] = el.dataset.vch === 'prix100' ? (parseFloat(el.value.replace(',', '.')) || 0) : el.value.trim();
+    vracListe[el.dataset.vi].modifie = true; marquerOpt();
+  }
+});
+$('listeOptions').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.photo) { photoCible = d.photo; $('fichierOpt').click(); return; }
+  if (d.sansphoto) optionsCafe.platDuJour.photo = '';
+  else if (d.vajout !== undefined) vracListe.push({id: 'v' + Date.now(), type: 'the', nom: '', description: '', prix100: 0, photo: '', ordre: Date.now(), modifie: true});
+  else if (d.vsuppr !== undefined) { if (!confirm('Supprimer ce produit ?')) return; const [v] = vracListe.splice(+d.vsuppr, 1); vracSupprimes.push(v.id); }
+  else if (d.vmonte !== undefined) { const i = +d.vmonte; if (i > 0) { [vracListe[i - 1], vracListe[i]] = [vracListe[i], vracListe[i - 1]]; vracListe.forEach((v, j) => { v.ordre = j; v.modifie = true; }); } }
+  else return;
+  marquerOpt(); dessinerOptions();
+});
+$('fichierOpt').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const data = await reduire(f, 500, 0.75);
+  if (photoCible === 'plat') optionsCafe.platDuJour.photo = data;
+  else { const v = vracListe[+photoCible.slice(1)]; v.photo = data; v.modifie = true; }
+  marquerOpt(); dessinerOptions();
+};
+$('btnOptions').onclick = async () => {
+  if (vracListe.some(v => !v.nom)) { toast('Un produit du rayon vrac n\'a pas de nom'); return; }
+  $('btnOptions').disabled = true; $('etatOpt').textContent = 'Enregistrement…';
+  try {
+    const ancien = CDC.options(await lireDoc('site/options')).message, m = optionsCafe.message;
+    if (m.actif && (m.titre !== ancien.titre || m.texte !== ancien.texte || !ancien.actif)) m.id = String(Date.now());   // nouveau message : les clients le reverront
+    const lot = F.writeBatch(db);
+    ecrireDoc(lot, 'site/options', optionsCafe);
+    for (const v of vracListe) if (v.modifie) { const {id, modifie, ...x} = v; ecrireDoc(lot, 'vrac/' + id, x); }
+    for (const id of vracSupprimes) lot.delete(F.doc(db, 'vrac', id));
+    await lot.commit();
+    vracListe.forEach(v => delete v.modifie); vracSupprimes = []; optModif = false; dessinerOptions();
+    $('etatOpt').textContent = '✔ Enregistré ! Visible tout de suite dans l\'appli.'; $('etatOpt').className = 'etat ok';
+  } catch (err) { $('etatOpt').textContent = '✖ ' + messageErreur(err); $('etatOpt').className = 'etat ko'; }
+  $('btnOptions').disabled = false;
+};
 
 // ================= Récompenses (toute l'équipe) =================
 let recompenses = [], filtreRec = '';
@@ -565,8 +720,8 @@ function recFiltrees() {
 function afficherRecompenses() {
   const R = CDC.cartesFid(fid), l = recFiltrees();
   const parCarte = k => l.filter(r => r.carte === k).length;
-  $('listeRec').innerHTML = `<p class="note">${l.length} récompense${l.length > 1 ? 's' : ''} : ☕ ${parCarte('C')} · 🫖 ${parCarte('S')}</p>` +
-    (l.map(r => `<div class="rec"><b>${r.carte === 'S' ? '🫖' : '☕'} ${CDC.esc(r.recompense || R[r.carte]?.recompense || '')}</b><br>
+  $('listeRec').innerHTML = `<p class="note">${l.length} récompense${l.length > 1 ? 's' : ''} : ☕ ${parCarte('C')} · 🫖 ${parCarte('S')} · 🎂 ${parCarte('A')}</p>` +
+    (l.map(r => `<div class="rec"><b>${{S: '🫖', A: '🎂'}[r.carte] || '☕'} ${CDC.esc(r.recompense || R[r.carte]?.recompense || '')}</b><br>
       ${CDC.esc(r.nom)} · <a href="mailto:${CDC.esc(r.email)}">${CDC.esc(r.email)}</a><br>
       <small>${r.date.toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}</small></div>`).join('') || '<p class="note">Aucune récompense pour l\'instant.</p>');
 }
@@ -577,7 +732,7 @@ $('btnCsv').onclick = () => {
   const R = CDC.cartesFid(fid), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lignes = [['Date', 'Heure', 'Carte', 'Récompense', 'Nom', 'E-mail'].map(q).join(';')]
     .concat(recFiltrees().map(r => [r.date.toLocaleDateString('fr-FR'), r.date.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}),
-      R[r.carte]?.nom || r.carte, r.recompense, r.nom, r.email].map(q).join(';')));
+      r.carte === 'A' ? 'Anniversaire' : (R[r.carte]?.nom || r.carte), r.recompense, r.nom, r.email].map(q).join(';')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + lignes.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
   a.download = `recompenses-chant-du-cafe-${new Date().toISOString().slice(0, 10)}.csv`; a.click();

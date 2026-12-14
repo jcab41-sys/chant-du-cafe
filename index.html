@@ -24,8 +24,10 @@
 
 <!-- ===== Carte ===== -->
 <section class="vue active" id="vue-carte">
+  <div id="platDuJour"></div>
   <nav class="chips" id="chips"></nav>
   <div id="carte"><p style="padding:20px">Chargement de la carte…</p></div>
+  <div id="vracZone"></div>
 </section>
 
 <!-- ===== Fidélité ===== -->
@@ -36,6 +38,8 @@
     <p class="note">À chaque passage, demande au comptoir le QR code fidélité et scanne-le ici. Tes cartes sont gardées sur ton téléphone.</p>
   </div>
   <div id="cartesFid"></div>
+  <div id="blocAnniv"></div>
+  <div id="blocParrain"></div>
 </section>
 
 <!-- ===== Infos ===== -->
@@ -44,6 +48,7 @@
     <h2>Nous trouver</h2>
     <div id="infos"></div>
     <a class="insta" id="insta" target="_blank" rel="noopener">📸 Suivez-nous sur Instagram</a>
+    <a class="insta avis" id="avis" target="_blank" rel="noopener" hidden>⭐ Laisser un avis Google</a>
   </div>
   <div class="bloc" id="blocPhotos" hidden>
     <h2>En images</h2>
@@ -95,6 +100,14 @@
   </div>
 </div>
 
+<div class="modal" id="modalMsg">
+  <div class="boite">
+    <h2 style="font-family:var(--titre);margin-top:0" id="msgTitre"></h2>
+    <p id="msgTexte" style="white-space:pre-line"></p>
+    <button class="btn" id="btnMsgOk">Super !</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="lib/qrcode.js"></script>
@@ -135,15 +148,17 @@ function afficherCarte() {
   $('slogan').textContent = i.slogan || '';
   $('annonce').hidden = !i.annonce; $('annonce').textContent = i.annonce || '';
 
-  const cats = carte.categories || [];
-  $('chips').innerHTML = cats.map((c, k) => `<a href="#cat${k}">${CDC.esc(c.titre)}</a>`).join('');
+  const cats = carte.categories || [], opt = CDC.options(carte.options);
+  const vrac = opt.vrac.actif ? (carte.vrac || []) : [];
+  $('chips').innerHTML = cats.map((c, k) => `<a href="#cat${k}">${CDC.esc(c.titre)}</a>`).join('') + (vrac.length ? '<a href="#vrac">🫖 Vrac</a>' : '');
+  afficherOptions(opt, vrac);
   $('carte').innerHTML = cats.map((c, k) => `
     <section class="categorie" id="cat${k}">
       <h2>${CDC.esc(c.titre)}</h2>
       ${c.sousTitre ? `<div class="sous">${CDC.esc(c.sousTitre)}</div>` : ''}
       ${(c.articles || []).map(a => `
         <div class="article${a.epuise ? ' epuise' : ''}">
-          <span class="nom">${CDC.esc(a.nom)}${a.desc ? `<span class="desc">${CDC.esc(a.desc)}</span>` : ''}</span>
+          <span class="nom">${CDC.esc(a.nom)}${a.desc ? `<span class="desc">${CDC.esc(a.desc)}</span>` : ''}${opt.allergenes.actif ? badges(a) : ''}</span>
           <span class="prix">${CDC.prix(a.prix)}</span>
         </div>`).join('')}
     </section>`).join('');
@@ -168,6 +183,83 @@ function afficherCarte() {
 
   CDC.dessinerQR($('qrAppli'), location.origin + location.pathname.replace(/index\.html$/, ''), 200);
   afficherFidelite();
+}
+
+// ---------- Options activées par le café ----------
+function badges(a) {
+  const al = (a.allergenes || []).filter(x => CDC.ALLERGENES.includes(x));
+  if (!a.faitMaison && !al.length) return '';
+  return `<span class="badges">${a.faitMaison ? '<span class="badge-fm">Fait maison</span>' : ''}${al.length ? `<span class="al">Allergènes : ${al.map(CDC.esc).join(', ')}</span>` : ''}</span>`;
+}
+function afficherOptions(opt, vrac) {
+  // Plat / boisson du jour
+  const p = opt.platDuJour;
+  $('platDuJour').innerHTML = p.actif && p.titre ? `<div class="bloc plat">
+      ${p.photo ? `<img src="${p.photo}" alt="">` : ''}
+      <div><div class="etiquette">⭐ Aujourd'hui</div><h2>${CDC.esc(p.titre)}</h2>
+      ${p.description ? `<p>${CDC.esc(p.description)}</p>` : ''}${Number(p.prix) > 0 ? `<b>${CDC.prix(p.prix)}</b>` : ''}</div></div>` : '';
+  // Rayon vrac
+  const rayon = (type, titre) => {
+    const l = vrac.filter(v => v.type === type); if (!l.length) return '';
+    return `<h3 class="vrac-titre">${titre}</h3>` + l.map(v => `<div class="vrac">
+      ${v.photo ? `<img src="${v.photo}" alt="" loading="lazy">` : '<div class="vrac-vide">🫖</div>'}
+      <div class="vrac-txt"><b>${CDC.esc(v.nom)}</b>${v.description ? `<span class="desc">${CDC.esc(v.description)}</span>` : ''}</div>
+      <span class="prix">${CDC.prix(v.prix100)}<small> / 100 g</small></span></div>`).join('');
+  };
+  $('vracZone').innerHTML = vrac.length ? `<section class="categorie" id="vrac"><h2>Thé &amp; café en vrac</h2>
+    <div class="sous">Au poids, à emporter</div>${rayon('the', '🍃 Thés')}${rayon('cafe', '☕ Cafés')}</section>` : '';
+  // Avis Google
+  $('avis').hidden = !(opt.avis.actif && /^https:\/\//.test(opt.avis.lien)); if (!$('avis').hidden) $('avis').href = opt.avis.lien;
+  // Message « Nouveau »
+  const m = opt.message;
+  if (m.actif && m.texte && m.id && localStorage.getItem('cdc_msg_vu') !== m.id) {
+    $('msgTitre').textContent = m.titre || 'Du nouveau au café !'; $('msgTexte').textContent = m.texte;
+    $('modalMsg').classList.add('ouvert');
+    $('btnMsgOk').onclick = () => { localStorage.setItem('cdc_msg_vu', m.id); $('modalMsg').classList.remove('ouvert'); };
+  }
+  // Parrainage
+  $('blocParrain').innerHTML = opt.parrainage.actif ? `<div class="bloc"><h2>🤝 Parrainage</h2>
+    <p style="margin:0">Fais découvrir le café à un ami : quand il vient avec toi, tu gagnes <b>1 tampon Consommations</b>.</p>
+    <button class="btn clair" id="btnPartager">📤 Envoyer l'appli à un ami</button></div>` : '';
+  if (opt.parrainage.actif) $('btnPartager').onclick = async () => {
+    const url = location.origin + location.pathname.replace(/index\.html$/, '');
+    try { if (navigator.share) await navigator.share({title: 'Le Chant du café', text: 'Viens découvrir Le Chant du café !', url}); else { await navigator.clipboard.writeText(url); toast('Lien copié'); } } catch (e) {}
+  };
+}
+
+// ---------- Anniversaire ----------
+function anniv() { try { return JSON.parse(localStorage.getItem('cdc_anniv')) || null; } catch (e) { return null; } }
+function fenetreAnniv(a, jours) {   // renvoie l'année du cadeau si on est dans la période, sinon null
+  if (!a) return null;
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  for (const an of [auj.getFullYear(), auj.getFullYear() - 1]) {
+    const d = new Date(an, a.mois - 1, a.jour), fin = new Date(d); fin.setDate(fin.getDate() + jours - 1);
+    if (auj >= d && auj <= fin) return an;
+  }
+  return null;
+}
+function afficherAnniv() {
+  const o = CDC.options(carte && carte.options).anniversaire;
+  if (!o.actif) { $('blocAnniv').innerHTML = ''; return; }
+  const a = anniv(), mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  if (!a) {
+    $('blocAnniv').innerHTML = `<div class="bloc"><h2>🎂 Mon anniversaire</h2>
+      <p style="margin:0 0 8px">Pour ton anniversaire, le café t'offre : <b>${CDC.esc(o.cadeau)}</b> !</p>
+      <div style="display:flex;gap:8px"><select id="annJour" class="champ">${Array.from({length: 31}, (_, i) => `<option>${i + 1}</option>`).join('')}</select>
+      <select id="annMois" class="champ">${mois.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div>
+      <button class="btn clair" id="btnAnniv">Enregistrer ma date</button>
+      <p class="note">Attention : la date ne pourra plus être changée ensuite.</p></div>`;
+    $('btnAnniv').onclick = () => {
+      const j = +$('annJour').value, m = +$('annMois').value;
+      if (!confirm(`Ton anniversaire est bien le ${j} ${mois[m - 1]} ?`)) return;
+      localStorage.setItem('cdc_anniv', JSON.stringify({jour: j, mois: m})); afficherAnniv();
+    };
+    return;
+  }
+  const an = fenetreAnniv(a, o.jours), deja = localStorage.getItem('cdc_anniv_utilise') === String(an);
+  $('blocAnniv').innerHTML = `<div class="bloc"><h2>🎂 Mon anniversaire</h2>` + (an && !deja
+    ? `<p style="margin:0"><b>Joyeux anniversaire !</b> Ton cadeau : <b>${CDC.esc(o.cadeau)}</b>.</p><button class="btn or" data-recompense="A">🎁 Utiliser mon cadeau</button>`
+    : `<p style="margin:0">Le ${a.jour} ${mois[a.mois - 1]} : ${CDC.esc(o.cadeau)} ${an && deja ? '(déjà utilisé cette année 😊)' : `pendant ${o.jours} jour${o.jours > 1 ? 's' : ''}`}.</p>`) + '</div>';
 }
 
 // ---------- Fidélité : 2 cartes gardées sur le téléphone ----------
@@ -195,6 +287,7 @@ function afficherFidelite(animer) {
       ${n >= N ? `<button class="btn or" data-recompense="${k}">🎁 Utiliser ma récompense</button>` : ''}
     </div>`;
   }).join('');
+  afficherAnniv();
   const active = !!(carte && carte.fidelite && carte.fidelite.clePublique);
   $('btnTampon').disabled = !active;
   $('btnTampon').textContent = active ? '📷 Scanner le code du comptoir' : 'La fidélité arrive bientôt !';
@@ -212,12 +305,13 @@ $('btnFermerScan').onclick = () => { fermerScan(); recEnCours = null; };
 $('btnTampon').onclick = () => { recEnCours = null; ouvrirScan('T'); };
 
 // Récompense : nom + e-mail, puis scan du code récompense du comptoir
-$('cartesFid').addEventListener('click', e => {
+$('vue-fidelite').addEventListener('click', e => {
   const k = e.target.dataset.recompense; if (!k) return;
   const R = reglages(), moi = JSON.parse(localStorage.getItem('cdc_client') || '{}');
+  const cadeau = CDC.options(carte.options).anniversaire.cadeau;
   recEnCours = k;
-  $('recTitre').textContent = `${NOMS_ICONES[k]} ${R[k].nom}`;
-  $('recTexte').textContent = `Ta récompense : ${R[k].recompense}.`;
+  $('recTitre').textContent = k === 'A' ? '🎂 Mon cadeau d\'anniversaire' : `${NOMS_ICONES[k]} ${R[k].nom}`;
+  $('recTexte').textContent = `Ta récompense : ${k === 'A' ? cadeau : R[k].recompense}.`;
   $('recNom').value = moi.nom || ''; $('recEmail').value = moi.email || ''; $('recErreur').textContent = '';
   $('modalRec').classList.add('ouvert');
 });
@@ -256,6 +350,17 @@ async function traiterCode(txt, attendu) {
       f.cartes[r.carte] -= r.nombre; f.cartes[dest] += r.nombre; f.codes.push(r.code); ecrireFid(f);
       afficherFidelite(dest);
       toast(`${r.nombre} tampon${r.nombre > 1 ? 's' : ''} déplacé${r.nombre > 1 ? 's' : ''} vers ${R[dest].nom} ✔`, 4500);
+    } else if (r.action === 'A') {
+      const o = CDC.options(carte.options).anniversaire, an = fenetreAnniv(anniv(), o.jours);
+      if (recEnCours !== 'A') throw new Error('Appuie d\'abord sur « Utiliser mon cadeau » (onglet Fidélité).');
+      if (!o.actif || !an) throw new Error('Ce n\'est pas la période de ton anniversaire.');
+      if (localStorage.getItem('cdc_anniv_utilise') === String(an)) throw new Error('Cadeau d\'anniversaire déjà utilisé cette année.');
+      const moi = JSON.parse(localStorage.getItem('cdc_client') || '{}');
+      const att = JSON.parse(localStorage.getItem('cdc_attente') || '[]');
+      att.push({nom: moi.nom, email: moi.email, carte: 'A', recompense: o.cadeau, code: r.code, date: new Date().toISOString()});
+      localStorage.setItem('cdc_attente', JSON.stringify(att));
+      localStorage.setItem('cdc_anniv_utilise', String(an)); f.codes.push(r.code); ecrireFid(f);
+      recEnCours = null; afficherFidelite(); toast(`Joyeux anniversaire ! ${o.cadeau} 🎂`, 5000); envoyerEnAttente();
     } else if (r.action === 'R') {
       if (!recEnCours) throw new Error('Appuie d\'abord sur « Utiliser ma récompense » sous ta carte complète.');
       if (r.carte !== recEnCours) throw new Error(`Ce code récompense est pour la carte ${nomCarte}.`);

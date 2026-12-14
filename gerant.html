@@ -77,6 +77,13 @@
   .alg-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .alg-liste label { display: flex; gap: 4px; align-items: center; margin: 0; border: 1px solid var(--creme2); border-radius: 999px; padding: 4px 9px; color: var(--texte); background: #fff; }
   .alg-liste input { width: auto; }
+  .faq-titre { font-family: var(--titre); color: var(--brun); margin: 18px 0 4px; font-size: 1.05rem; }
+  details.faq { border-bottom: 1px solid var(--creme2); padding: 10px 0; }
+  details.faq summary { font-weight: 600; cursor: pointer; color: var(--brun); list-style: none; }
+  details.faq summary::before { content: "▸ "; color: var(--caramel); }
+  details.faq[open] summary::before { content: "▾ "; }
+  details.faq div { margin: 8px 0 2px 14px; line-height: 1.5; }
+  details.faq ol { margin: 4px 0; padding-left: 20px; }
   @media print { body * { visibility: hidden; } #affiche, #affiche * { visibility: visible; } #affiche { position: absolute; inset: 0; } }
 </style>
 </head>
@@ -127,6 +134,7 @@
   <button data-p="equipe" data-admin>👥 Équipe</button>
   <button data-p="qr">🔳 QR</button>
   <button data-p="compte">👤 Mon compte</button>
+  <button data-p="aide">❓ Aide</button>
 </nav>
 
 <section class="vue active" id="p-fid">
@@ -252,6 +260,15 @@
   <div style="padding:0 18px"><button class="btn" id="btnImprimer">🖨️ Imprimer</button></div>
 </section>
 
+<section class="vue" id="p-aide">
+  <div class="bloc">
+    <h2>❓ Aide</h2>
+    <p class="note" style="margin-top:0">Touche une question pour voir la réponse.</p>
+    <input id="aideRecherche" placeholder="🔎 Chercher (ex : tampon, prix, photo…)" style="margin-bottom:6px">
+    <div id="aideListe"></div>
+  </div>
+</section>
+
 <section class="vue" id="p-compte">
   <div class="bloc">
     <h2>Mon compte</h2>
@@ -357,6 +374,7 @@ async function demarrer(u) {
   document.querySelectorAll('[data-admin-champ]').forEach(el => el.disabled = !estAdmin);
   document.querySelectorAll('[data-modo-note]').forEach(el => el.hidden = estAdmin);
   ecran('e-app');
+  afficherAide();
   await chargerTout();
   initFid();
   chargerRecompenses();
@@ -796,6 +814,52 @@ $('btnAjMembre').onclick = async () => {
     chargerEquipe();
   } catch (e) { $('nEtat').innerHTML = `<span class="ko">${CDC.esc(messageErreur(e))}</span>`; }
 };
+
+// ================= Aide =================
+// [rubrique, question, réponse, réservé à l'administrateur]
+const AIDE = [
+  ['☕ Au comptoir : fidélité', 'Comment donner un tampon ?', `<ol><li>Onglet <b>🎟️ Fidélité</b>.</li><li>Choisis la carte : <b>☕ Consommations</b> ou <b>🫖 Thé / café</b>.</li><li>Touche <b>Tampons</b>, règle le nombre avec <b>−</b> / <b>+</b>.</li><li>Le client ouvre l'appli → <b>Fidélité</b> → <b>Scanner le code du comptoir</b> et vise ton écran.</li></ol>Le bandeau de couleur montre toujours quelle carte est choisie.`],
+  ['☕ Au comptoir : fidélité', 'Je me suis trompé de carte', `Pas de souci : choisis la carte <b>où le tampon a été mis par erreur</b>, touche <b>↔ Corriger</b>, règle le nombre, et fais scanner le code au client. Le tampon passe sur l'autre carte.`],
+  ['☕ Au comptoir : fidélité', 'La carte du client est complète', `<ol><li>Le client touche <b>🎁 Utiliser ma récompense</b> sous sa carte et donne son nom et son e-mail.</li><li>Toi : choisis la même carte, touche <b>🎁 Récompense</b>.</li><li>Le client scanne : sa carte repart à zéro et la récompense est notée dans <b>🧾 Récompenses</b>.</li></ol>`],
+  ['☕ Au comptoir : fidélité', 'Cadeau d\'anniversaire', `Si l'option est allumée : le client touche <b>🎁 Utiliser mon cadeau</b> (onglet Fidélité de son appli), donne son nom et son e-mail. Toi : onglet Fidélité → <b>🎂 Anniv.</b>, le client scanne. Une seule fois par an.`],
+  ['☕ Au comptoir : fidélité', 'Parrainage', `Quand un client vient avec un ami qu'il a parrainé : donne <b>1 tampon Consommations</b> au parrain (Fidélité → ☕ Consommations → Tampons).`],
+  ['☕ Au comptoir : fidélité', 'Le client n\'arrive pas à scanner', `<ul><li>Monte la <b>luminosité</b> de ton écran au maximum.</li><li>Le client tient son téléphone à 20-30 cm.</li><li>« Code expiré » : attends le nouveau code (il change toutes les 20 s).</li><li>Bouton gris chez le client : il ferme complètement l'appli et la rouvre.</li></ul>`],
+  ['✏️ La carte et les infos', 'Changer un prix, ajouter ou retirer un article', `Onglet <b>✏️ Carte</b> → section « La carte ». Modifie, puis touche <b>📤 Publier les changements</b> en bas. C'est visible tout de suite chez les clients.`],
+  ['✏️ La carte et les infos', 'Un produit n\'est plus disponible aujourd\'hui', `Onglet <b>✏️ Carte</b> → coche <b>Épuisé</b> sous l'article → <b>Publier</b>. Il apparaît grisé chez le client. Décoche quand il revient.`],
+  ['✏️ La carte et les infos', 'Mettre une annonce (fermeture, événement…)', `Onglet <b>✏️ Carte</b> → « Annonce du moment » → écris le texte → <b>Publier</b>. Un bandeau apparaît en haut de l'appli. Vide le champ pour l'enlever.`],
+  ['✏️ La carte et les infos', 'Changer les horaires', `Onglet <b>✏️ Carte</b> → « Horaires » (une ligne par jour) → <b>Publier</b>.`],
+  ['✏️ La carte et les infos', 'Indiquer « fait maison » et les allergènes', `Allume d'abord l'option <b>🥜 Allergènes</b> dans ⚙️ Options. Puis dans ✏️ Carte, sous chaque article, touche « Fait maison / allergènes » et coche ce qu'il faut → <b>Publier</b>.`],
+  ['✏️ La carte et les infos', 'Ajouter des photos ou des publications Instagram', `Onglet <b>✏️ Carte</b> → « Photos » → <b>➕ Ajouter des photos</b> (elles sont en ligne tout de suite). Pour Instagram : sur la publication « … » → « Copier le lien », colle-le dans « Publications Instagram » → <b>Publier</b>.`],
+  ['⚙️ Les options', 'Allumer ou éteindre une option', `Onglet <b>⚙️ Options</b> → touche l'interrupteur (vert = allumé, gris = éteint) → remplis les champs → <b>💾 Enregistrer les options</b>. Une option éteinte est invisible pour les clients.`],
+  ['⚙️ Les options', 'Plat ou boisson du jour', `⚙️ Options → <b>⭐ Plat ou boisson du jour</b> : nom, description, prix et photo → Enregistrer. Il s'affiche en haut de la carte. Éteins-le le soir ou change-le le lendemain.`],
+  ['⚙️ Les options', 'Envoyer un message « Nouveau » aux clients', `⚙️ Options → <b>📣 Message</b> : titre et texte → Enregistrer. Chaque client le voit une fois à l'ouverture de l'appli. Si tu changes le texte, ils le reverront.`],
+  ['⚙️ Les options', 'Rayon thé et café en vrac', `⚙️ Options → <b>🫖 Rayon vrac</b> → <b>➕ Ajouter</b>. Pour chaque produit, choisis :<ul><li><b>Prix au 100 g</b> : le client choisit son poids (10 g à 1 kg) avec un curseur.</li><li><b>Prix par format</b> : tu entres chaque format et son prix (ex : 250 g = 11,50 €).</li></ul>Puis Enregistrer.`],
+  ['⚙️ Les options', 'Bouton « Laisser un avis Google »', `⚙️ Options → <b>🔎 Avis Google</b> → colle le lien de ta fiche Google → Enregistrer. Le bouton apparaît dans l'onglet Infos de l'appli.`],
+  ['🧾 Suivi', 'Voir les récompenses offertes', `Onglet <b>🧾 Récompenses</b> : date, carte, nom et e-mail du client. Filtre « Ce mois-ci » et <b>⬇️ Exporter</b> pour ouvrir la liste dans Excel ou LibreOffice (comptabilité).`],
+  ['🧾 Suivi', 'Imprimer le QR code de l\'appli', `Onglet <b>🔳 QR</b> → <b>🖨️ Imprimer</b>. Ce QR ouvre la carte et permet d'installer l'appli.`],
+  ['🧾 Suivi', 'Un client ne voit pas mes changements', `Ils sont en ligne tout de suite. Le client peut fermer complètement l'appli et la rouvrir.`],
+  ['👤 Mon compte', 'Changer mon mot de passe', `Onglet <b>👤 Mon compte</b> → mot de passe actuel + nouveau (8 caractères minimum) → <b>Changer</b>.`],
+  ['👤 Mon compte', 'J\'ai oublié mon mot de passe', `Sur l'écran de connexion : écris ton e-mail → <b>Mot de passe oublié ?</b>. Tu reçois un e-mail pour en choisir un nouveau (regarde aussi les spams).`],
+  ['👤 Mon compte', 'Avoir l\'espace gérant sur mon téléphone', `Ouvre cette page dans Chrome → menu ⋮ → <b>Ajouter à l'écran d'accueil</b>. Tu restes connecté.`],
+  ['🔑 Administrateur', 'Ajouter un collaborateur', `Onglet <b>👥 Équipe</b> → prénom, e-mail, mot de passe provisoire, rôle <b>Modérateur</b> → <b>Créer le compte</b>. Donne-lui le lien de cette page et son mot de passe : il le changera dans Mon compte.`, true],
+  ['🔑 Administrateur', 'Retirer l\'accès à quelqu\'un', `Onglet <b>👥 Équipe</b> → <b>Retirer</b> à côté de son nom. Son accès est coupé tout de suite.`, true],
+  ['🔑 Administrateur', 'Que peut faire un modérateur ?', `Tout le comptoir (tampons, récompenses, corrections), la carte (prix, articles, épuisé), l'annonce, les horaires, les photos, Instagram, les options et la liste des récompenses. Il ne peut pas : changer le nom, l'adresse, le téléphone, les réglages des cartes de fidélité, ni gérer l'équipe.`, true],
+  ['🔑 Administrateur', 'Changer le nombre de tampons ou la récompense', `Onglet <b>✏️ Carte</b> → « Cartes de fidélité » → nom, nombre de tampons, récompense de chaque carte → <b>Publier</b>.`, true],
+  ['🔑 Administrateur', 'Remplacer la clé de fidélité', `Seulement si un téléphone de l'équipe a été perdu ou volé : onglet 🎟️ Fidélité → <b>Remplacer la clé</b>. Les tampons déjà gagnés par les clients sont conservés.`, true]
+];
+function afficherAide() {
+  const q = ($('aideRecherche').value || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const sans = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/<[^>]+>/g, '');
+  let html = '', rubrique = '';
+  for (const [r, question, reponse, admin] of AIDE) {
+    if (admin && role !== 'admin') continue;
+    if (q && !sans(question + ' ' + reponse).includes(q)) continue;
+    if (r !== rubrique) { html += `<h3 class="faq-titre">${r}</h3>`; rubrique = r; }
+    html += `<details class="faq" ${q ? 'open' : ''}><summary>${question}</summary><div>${reponse}</div></details>`;
+  }
+  $('aideListe').innerHTML = html || '<p class="note">Rien trouvé. Essaie un autre mot.</p>';
+}
+$('aideRecherche').oninput = afficherAide;
 
 // ================= Mon compte =================
 $('btnMdp').onclick = async () => {

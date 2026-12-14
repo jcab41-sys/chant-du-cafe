@@ -3,12 +3,14 @@
 Appli web installable (Android et iPhone) : la carte, la carte de fidélité et les infos du café.
 
 - `index.html` : l'appli des clients (carte, fidélité, infos, photos, Instagram)
+- `site/index.html` : le site internet (lit les mêmes données que l'appli)
 - `gerant.html` : l'espace gérant, avec comptes (administrateur et modérateurs)
 - `firebase-config.js` : configuration Firebase (comptes et données)
 - `firestore.rules` : règles de sécurité à coller dans Firebase
 - `carte.json` : carte de départ (importée dans Firebase à la première installation, et secours si Firebase n'est pas configuré)
 
-Adresse : https://jcab41-sys.github.io/chant-du-cafe/
+Appli : https://jcab41-sys.github.io/chant-du-cafe/
+Site internet : https://jcab41-sys.github.io/chant-du-cafe/site/ (mêmes données que l'appli)
 
 ## Rôles
 | | Administrateur | Modérateur |

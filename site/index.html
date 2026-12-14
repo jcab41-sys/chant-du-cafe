@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Chant du café</title>
+<meta name="description" content="Le Chant du café : boissons, gaufres faites maison, thé et café en vrac. Carte, horaires et infos.">
+<meta name="theme-color" content="#3d2619">
+<link rel="icon" href="../img/icon-192.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<style>
+  :root { --brun: #3d2619; --brun-f: #2b1b12; --creme: #f3e9d8; --creme2: #e7d6bb; --caramel: #b07a4a; --vert: #4f7a3a;
+          --texte: #2b1b12; --doux: #7a6250; --titre: "Playfair Display", Georgia, "Times New Roman", serif; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; background: var(--creme); color: var(--texte); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--caramel); }
+  .large { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  h2.sec { font-family: var(--titre); font-weight: 400; text-transform: uppercase; letter-spacing: .14em; color: var(--brun);
+           font-size: clamp(1.5rem, 3vw, 2.1rem); text-align: center; margin: 0 0 6px; }
+  .sous-sec { text-align: center; color: var(--caramel); text-transform: uppercase; letter-spacing: .14em; font-size: .82rem; margin-bottom: 34px; }
+  section.bande { padding: 72px 0; }
+  section.bande.claire { background: #fbf6ee; }
+
+  /* En-tête fixe */
+  .nav { position: sticky; top: 0; z-index: 20; background: rgba(43,27,18,.96); color: #fff; }
+  .nav .large { display: flex; align-items: center; gap: 22px; height: 60px; }
+  .nav .logo { font-family: var(--titre); letter-spacing: .12em; text-transform: uppercase; color: #fff; text-decoration: none; margin-right: auto; white-space: nowrap; }
+  .nav a.lien { color: #e9dcc6; text-decoration: none; font-size: .95rem; }
+  .nav a.lien:hover { color: #fff; }
+  .nav .burger { display: none; background: none; border: 0; color: #fff; font-size: 1.6rem; cursor: pointer; }
+  @media (max-width: 820px) {
+    .nav .burger { display: block; }
+    .nav .liens { display: none; position: absolute; top: 60px; left: 0; right: 0; background: var(--brun-f); flex-direction: column; padding: 10px 24px 18px; }
+    .nav .liens.ouvert { display: flex; } .nav .liens a { padding: 8px 0; }
+  }
+  .liens { display: flex; gap: 22px; }
+
+  /* Accueil */
+  .hero { position: relative; min-height: 78vh; display: grid; place-items: center; text-align: center; color: #fff;
+          background: linear-gradient(rgba(43,27,18,.5), rgba(43,27,18,.78)), url(../img/grains.jpg) center/cover; padding: 60px 24px; }
+  .hero .cadre { border: 1px solid rgba(255,255,255,.6); padding: 48px clamp(24px, 6vw, 80px); }
+  .hero h1 { font-family: var(--titre); font-weight: 400; text-transform: uppercase; letter-spacing: .16em; font-size: clamp(2.2rem, 6vw, 4.2rem); margin: 0; line-height: 1.15; }
+  .hero p { font-size: 1.15rem; margin: 16px 0 0; opacity: .92; }
+  .hero .boutons { margin-top: 30px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .bouton { display: inline-block; padding: 13px 26px; border-radius: 999px; text-decoration: none; font-weight: 600; background: var(--creme); color: var(--brun); border: 0; cursor: pointer; font-size: 1rem; }
+  .bouton.plein { background: var(--caramel); color: #fff; }
+  .bouton.contour { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); }
+  .annonce { background: var(--caramel); color: #fff; text-align: center; padding: 12px 20px; font-weight: 600; }
+
+  /* Plat du jour + présentation */
+  .plat { display: flex; gap: 28px; align-items: center; background: #fff; border-radius: 20px; padding: 26px; box-shadow: 0 8px 30px rgba(61,38,25,.1); max-width: 760px; margin: 0 auto; border-left: 8px solid var(--caramel); }
+  .plat img { width: 190px; height: 190px; object-fit: cover; border-radius: 14px; flex: none; }
+  .plat .etiq { display: inline-block; background: var(--caramel); color: #fff; font-size: .8rem; font-weight: 700; padding: 3px 12px; border-radius: 999px; }
+  .plat h3 { font-family: var(--titre); font-size: 1.8rem; color: var(--brun); margin: 8px 0 6px; }
+  .plat p { color: var(--doux); margin: 0 0 8px; } .plat b { font-size: 1.3rem; color: var(--brun); }
+  .presentation { max-width: 760px; margin: 0 auto; text-align: center; font-size: 1.12rem; white-space: pre-line; color: var(--brun); }
+  @media (max-width: 600px) { .plat { flex-direction: column; text-align: center; } .plat img { width: 100%; height: 220px; } }
+
+  /* Carte */
+  .colonnes { columns: 2 360px; column-gap: 48px; }
+  .categorie { break-inside: avoid; margin-bottom: 38px; }
+  .categorie h3 { font-family: var(--titre); text-transform: uppercase; letter-spacing: .08em; color: var(--brun); font-size: 1.3rem; margin: 0; }
+  .categorie .sous { color: var(--caramel); font-size: .78rem; text-transform: uppercase; letter-spacing: .14em; }
+  .article { display: flex; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px dotted #cfbb9c; }
+  .article .nom { flex: 1; font-weight: 500; }
+  .article .desc { display: block; font-weight: 400; color: var(--doux); font-size: .9rem; }
+  .article .prix { font-weight: 600; color: var(--brun); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .article.epuise { opacity: .45; } .article.epuise .prix::after { content: " · épuisé"; font-weight: 400; font-size: .8rem; }
+  .badge-fm { display: inline-block; font-size: .72rem; font-weight: 600; color: #3f6430; background: #e5efdc; border-radius: 999px; padding: 1px 8px; margin: 3px 6px 0 0; }
+  .al { font-size: .78rem; color: var(--doux); font-style: italic; }
+
+  /* Vrac */
+  .vrac-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; }
+  .vrac-type { font-family: var(--titre); color: var(--brun); font-size: 1.35rem; margin: 26px 0 14px; }
+  .produit { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 18px rgba(61,38,25,.08); display: flex; flex-direction: column; }
+  .produit img, .produit .vide { width: 100%; height: 170px; object-fit: cover; background: var(--creme2); display: grid; place-items: center; font-size: 3rem; }
+  .produit .corps { padding: 16px 18px 18px; }
+  .produit h4 { margin: 0 0 4px; font-size: 1.1rem; color: var(--brun); }
+  .produit p { margin: 0 0 10px; color: var(--doux); font-size: .92rem; }
+  .tarifs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tarifs span { border: 1px solid var(--creme2); border-radius: 10px; padding: 4px 10px; font-size: .88rem; }
+  .tarifs b { color: var(--brun); }
+
+  /* Infos */
+  .infos { display: grid; grid-template-columns: 1fr 1.3fr; gap: 34px; align-items: start; }
+  .infos.sans-plan { grid-template-columns: minmax(0, 560px); justify-content: center; }
+  @media (max-width: 820px) { .infos { grid-template-columns: 1fr; } }
+  .carte-infos { background: #fff; border-radius: 18px; padding: 26px; box-shadow: 0 4px 18px rgba(61,38,25,.08); }
+  .ligne { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--creme2); white-space: pre-line; }
+  .ligne:last-of-type { border: 0; } .ligne .ic { font-size: 1.4rem; }
+  .plan { width: 100%; height: 380px; border: 0; border-radius: 18px; box-shadow: 0 4px 18px rgba(61,38,25,.08); }
+  .reseaux { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .insta { background: linear-gradient(45deg, #f09433, #dc2743 50%, #bc1888); color: #fff; }
+  .avis { background: #fff; color: var(--brun); border: 2px solid var(--creme2); }
+
+  /* Photos + Instagram */
+  .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .galerie figure { margin: 0; } .galerie img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; display: block; }
+  .galerie figcaption { color: var(--doux); font-size: .88rem; margin-top: 4px; }
+  .posts { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; align-items: flex-start; }
+  .posts > * { width: 340px !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; }
+  body { overflow-x: hidden; }
+
+  /* Appli */
+  .appli { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; background: var(--brun); color: #fff; border-radius: 24px; padding: 40px; }
+  .appli h2 { font-family: var(--titre); font-weight: 400; margin: 0 0 10px; font-size: 2rem; }
+  .appli ul { margin: 12px 0 20px; padding-left: 20px; line-height: 1.9; }
+  .appli .qr { background: #fff; padding: 14px; border-radius: 16px; }
+  @media (max-width: 700px) { .appli { grid-template-columns: 1fr; text-align: center; } .appli ul { text-align: left; display: inline-block; } .appli .qr { justify-self: center; } }
+
+  footer { background: var(--brun-f); color: #cdb89c; text-align: center; padding: 30px 20px; font-size: .9rem; }
+  footer a { color: #e9dcc6; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="large">
+    <a class="logo" href="#accueil" id="logoNom">Le Chant du café</a>
+    <button class="burger" id="burger" aria-label="Menu">☰</button>
+    <div class="liens" id="liens">
+      <a class="lien" href="#carte">La carte</a>
+      <a class="lien" href="#vrac" id="lienVrac" hidden>Thé &amp; café vrac</a>
+      <a class="lien" href="#infos">Infos</a>
+      <a class="lien" href="#photos" id="lienPhotos" hidden>Photos</a>
+      <a class="lien" href="#appli">L'appli</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="accueil">
+  <div class="cadre">
+    <h1 id="nom">Le Chant<br>du café</h1>
+    <p id="slogan"></p>
+    <div class="boutons">
+      <a class="bouton plein" href="#carte">Voir la carte</a>
+      <a class="bouton contour" href="#infos">Nous trouver</a>
+    </div>
+  </div>
+</header>
+<div class="annonce" id="annonce" hidden></div>
+
+<section class="bande" id="blocPlat" hidden>
+  <div class="large"><div id="plat"></div></div>
+</section>
+
+<section class="bande claire" id="blocPresentation" hidden>
+  <div class="large">
+    <h2 class="sec">Bienvenue</h2><div class="sous-sec">Le Chant du café</div>
+    <div class="presentation" id="presentation"></div>
+  </div>
+</section>
+
+<section class="bande" id="carte">
+  <div class="large">
+    <h2 class="sec">La carte</h2><div class="sous-sec">Boissons &amp; gourmandises</div>
+    <div class="colonnes" id="categories"><p style="text-align:center">Chargement de la carte…</p></div>
+  </div>
+</section>
+
+<section class="bande claire" id="vrac" hidden>
+  <div class="large">
+    <h2 class="sec">Thé &amp; café en vrac</h2><div class="sous-sec">Au poids, à emporter</div>
+    <div id="vracContenu"></div>
+  </div>
+</section>
+
+<section class="bande" id="infos">
+  <div class="large">
+    <h2 class="sec">Nous trouver</h2><div class="sous-sec">Adresse &amp; horaires</div>
+    <div class="infos">
+      <div class="carte-infos">
+        <div id="lignesInfos"></div>
+        <div class="reseaux">
+          <a class="bouton insta" id="insta" target="_blank" rel="noopener" hidden>📸 Instagram</a>
+          <a class="bouton avis" id="avis" target="_blank" rel="noopener" hidden>⭐ Laisser un avis Google</a>
+        </div>
+      </div>
+      <iframe class="plan" id="plan" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Plan" hidden></iframe>
+    </div>
+  </div>
+</section>
+
+<section class="bande claire" id="photos" hidden>
+  <div class="large">
+    <h2 class="sec">En images</h2><div class="sous-sec">Le café</div>
+    <div class="galerie" id="galerie"></div>
+  </div>
+</section>
+
+<section class="bande" id="blocInsta" hidden>
+  <div class="large">
+    <h2 class="sec">Sur Instagram</h2><div class="sous-sec" id="instaPseudo">Suivez-nous</div>
+    <div class="posts" id="posts"></div>
+  </div>
+</section>
+
+<section class="bande" id="appli">
+  <div class="large">
+    <div class="appli">
+      <div class="qr" id="qrAppli"></div>
+      <div>
+        <h2>Notre appli</h2>
+        <p style="margin:0">Gratuite, sans téléchargement sur un store : scannez le QR code avec votre téléphone.</p>
+        <ul id="avantages">
+          <li>La carte toujours à jour dans votre poche</li>
+          <li>Les cartes de fidélité : ☕ consommations et 🫖 thé / café en vrac</li>
+        </ul>
+        <a class="bouton plein" id="lienAppli" href="../">📲 Ouvrir l'appli</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div id="pied">Le Chant du café</div>
+</footer>
+
+<script src="../lib/qrcode.js"></script>
+<script src="../firebase-config.js"></script>
+<script src="../commun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const E = CDC.esc;
+const urlAppli = new URL('../', location.href).href;
+
+$('burger').onclick = () => $('liens').classList.toggle('ouvert');
+$('liens').addEventListener('click', e => { if (e.target.tagName === 'A') $('liens').classList.remove('ouvert'); });
+
+function poids(g) { return g >= 1000 ? (g / 1000).toString().replace('.', ',') + ' kg' : g + ' g'; }
+
+function afficher(c) {
+  const i = c.infos || {}, opt = CDC.options(c.options), R = CDC.cartesFid(c.fidelite);
+  const nom = i.nom || 'Le Chant du café';
+  document.title = nom; $('logoNom').textContent = nom; $('pied').textContent = `© ${new Date().getFullYear()} ${nom}`;
+  if (i.nom) $('nom').textContent = i.nom;
+  $('slogan').textContent = i.slogan || '';
+  $('annonce').hidden = !i.annonce; $('annonce').textContent = i.annonce || '';
+
+  // Plat du jour
+  const p = opt.platDuJour;
+  $('blocPlat').hidden = !(p.actif && p.titre);
+  if (!$('blocPlat').hidden) $('plat').innerHTML = `<div class="plat">${p.photo ? `<img src="${p.photo}" alt="">` : ''}
+    <div><span class="etiq">⭐ Aujourd'hui</span><h3>${E(p.titre)}</h3>${p.description ? `<p>${E(p.description)}</p>` : ''}${Number(p.prix) > 0 ? `<b>${CDC.prix(p.prix)}</b>` : ''}</div></div>`;
+
+  // Présentation
+  $('blocPresentation').hidden = !i.presentation; $('presentation').textContent = i.presentation || '';
+
+  // Carte
+  const badges = a => {
+    if (!opt.allergenes.actif) return '';
+    const al = (a.allergenes || []).filter(x => CDC.ALLERGENES.includes(x));
+    return (a.faitMaison ? '<span class="badge-fm">Fait maison</span>' : '') + (al.length ? `<span class="al">Allergènes : ${al.map(E).join(', ')}</span>` : '');
+  };
+  $('categories').innerHTML = (c.categories || []).map(cat => `<div class="categorie"><h3>${E(cat.titre)}</h3>
+    ${cat.sousTitre ? `<div class="sous">${E(cat.sousTitre)}</div>` : ''}
+    ${(cat.articles || []).map(a => `<div class="article${a.epuise ? ' epuise' : ''}"><span class="nom">${E(a.nom)}
+      ${a.desc ? `<span class="desc">${E(a.desc)}</span>` : ''}${badges(a)}</span><span class="prix">${CDC.prix(a.prix)}</span></div>`).join('')}</div>`).join('');
+
+  // Vrac
+  const vrac = opt.vrac.actif ? (c.vrac || []) : [];
+  $('vrac').hidden = $('lienVrac').hidden = !vrac.length;
+  const tarifs = v => v.mode === 'formats'
+    ? (v.formats || []).map(f => `<span>${poids(f.g)} · <b>${CDC.prix(f.prix)}</b></span>`).join('')
+    : `<span><b>${CDC.prix(v.prix100 || 0)}</b> les 100 g</span><span>au poids, de 10 g à 1 kg</span>`;
+  const groupe = (type, titre) => {
+    const l = vrac.filter(v => v.type === type); if (!l.length) return '';
+    return `<h3 class="vrac-type">${titre}</h3><div class="vrac-grille">${l.map(v => `<div class="produit">
+      ${v.photo ? `<img src="${v.photo}" alt="" loading="lazy">` : '<div class="vide">🫖</div>'}
+      <div class="corps"><h4>${E(v.nom)}</h4>${v.description ? `<p>${E(v.description)}</p>` : ''}<div class="tarifs">${tarifs(v)}</div></div></div>`).join('')}</div>`;
+  };
+  $('vracContenu').innerHTML = groupe('the', '🍃 Thés') + groupe('cafe', '☕ Cafés');
+
+  // Infos + plan
+  const lignes = [];
+  if (i.adresse) lignes.push(['📍', `<a target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(i.adresse)}">${E(i.adresse)}</a>`]);
+  if (i.horaires) lignes.push(['🕒', E(i.horaires)]);
+  if (i.telephone) lignes.push(['📞', `<a href="tel:${E(i.telephone.replace(/\s/g, ''))}">${E(i.telephone)}</a>`]);
+  $('lignesInfos').innerHTML = lignes.map(([ic, t]) => `<div class="ligne"><span class="ic">${ic}</span><span>${t}</span></div>`).join('');
+  $('plan').hidden = !i.adresse; document.querySelector('.infos').classList.toggle('sans-plan', !i.adresse);
+  if (i.adresse) { const src = `https://maps.google.com/maps?q=${encodeURIComponent(i.adresse)}&z=16&output=embed`; if ($('plan').src !== src) $('plan').src = src; }
+  $('insta').hidden = !i.instagram; if (i.instagram) $('insta').href = i.instagram;
+  $('avis').hidden = !(opt.avis.actif && /^https:\/\//.test(opt.avis.lien)); if (!$('avis').hidden) $('avis').href = opt.avis.lien;
+
+  // Photos
+  const ph = c.photos || [];
+  $('photos').hidden = $('lienPhotos').hidden = !ph.length;
+  $('galerie').innerHTML = ph.map(x => `<figure><img loading="lazy" src="${E(x.src)}" alt="${E(x.legende || '')}">${x.legende ? `<figcaption>${E(x.legende)}</figcaption>` : ''}</figure>`).join('');
+
+  // Instagram
+  const posts = (c.instagramPosts || []).filter(u => /^https:\/\/www\.instagram\.com\//.test(u));
+  $('blocInsta').hidden = !posts.length;
+  if (posts.length && $('posts').dataset.liste !== posts.join()) {
+    $('posts').dataset.liste = posts.join();
+    $('posts').innerHTML = posts.map(u => `<blockquote class="instagram-media" data-instgrm-permalink="${E(u)}" data-instgrm-version="14" style="margin:0;width:100%;min-width:0"><a href="${E(u)}" target="_blank" rel="noopener">Voir sur Instagram</a></blockquote>`).join('');
+    if (window.instgrm) window.instgrm.Embeds.process();
+    else { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.instagram.com/embed.js'; document.body.appendChild(sc); }
+  }
+
+  // Appli
+  const av = ['La carte toujours à jour dans votre poche',
+    `Les cartes de fidélité : ☕ ${E(R.C.recompense)} et 🫖 ${E(R.S.recompense)}`];
+  if (opt.anniversaire.actif) av.push(`Un cadeau pour votre anniversaire : ${E(opt.anniversaire.cadeau)}`);
+  if (opt.parrainage.actif) av.push('Parrainez un ami et gagnez un tampon');
+  $('avantages').innerHTML = av.map(x => `<li>${x}</li>`).join('');
+}
+
+CDC.dessinerQR($('qrAppli'), urlAppli, 190);
+$('lienAppli').href = urlAppli;
+function charger() { CDC.chargerCarte().then(afficher).catch(() => $('categories').innerHTML = '<p style="text-align:center">Impossible de charger la carte pour le moment.</p>'); }
+charger();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
+</script>
+</body>
+</html>

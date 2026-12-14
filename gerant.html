@@ -170,6 +170,7 @@
     <h2>Infos du café</h2>
     <label>Annonce du moment (bandeau, laisser vide pour masquer)</label><input data-i="annonce" placeholder="ex : Fermé exceptionnellement lundi">
     <label>Horaires (une ligne par jour)</label><textarea data-i="horaires"></textarea>
+    <label>Présentation du café (pour le site internet, laisser vide pour masquer)</label><textarea data-i="presentation" style="min-height:110px" placeholder="Histoire, ambiance, l'étage cosy, le co-working…"></textarea>
     <label>Nom</label><input data-i="nom" data-admin-champ>
     <label>Phrase d'accueil (sous le nom)</label><input data-i="slogan" data-admin-champ>
     <label>Adresse</label><input data-i="adresse" data-admin-champ>
@@ -257,6 +258,9 @@
     <div class="qrzone" id="qrAppli"></div>
     <p class="note" id="urlAppli"></p>
   </div>
+  <div class="bloc" style="text-align:center"><h2>🌐 Site internet</h2>
+    <p style="margin:0">Mêmes infos que l'appli, mises à jour en même temps :</p>
+    <p><a id="urlSite" target="_blank" rel="noopener"></a></p></div>
   <div style="padding:0 18px"><button class="btn" id="btnImprimer">🖨️ Imprimer</button></div>
 </section>
 
@@ -297,6 +301,7 @@ function ecran(id) { ['e-config', 'e-login', 'e-refus'].forEach(e => $(e).classL
 // QR de l'appli (pas besoin d'être connecté)
 const urlAppli = location.origin + location.pathname.replace(/gerant\.html$/, '');
 CDC.dessinerQR($('qrAppli'), urlAppli, 280); $('urlAppli').textContent = urlAppli;
+$('urlSite').href = $('urlSite').textContent = urlAppli + 'site/';
 $('btnImprimer').onclick = () => print();
 
 if (!cfg || !cfg.projectId) { ecran('e-config'); throw new Error('Firebase non configuré'); }
@@ -604,7 +609,7 @@ $('btnPublier').onclick = async () => {
   try {
     const lot = F.writeBatch(db), i = edit.infos;
     ecrireDoc(lot, 'site/carte', {categories: edit.categories, instagramPosts: edit.instagramPosts || []});
-    ecrireDoc(lot, 'site/infosModo', {annonce: i.annonce || '', horaires: i.horaires || ''});
+    ecrireDoc(lot, 'site/infosModo', {annonce: i.annonce || '', horaires: i.horaires || '', presentation: i.presentation || ''});
     if (role === 'admin') {
       ecrireDoc(lot, 'site/infos', {nom: i.nom || '', slogan: i.slogan || '', adresse: i.adresse || '', telephone: i.telephone || '', instagram: i.instagram || ''});
       const f = (await lireDoc('site/fidelite')) || {};

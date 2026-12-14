@@ -19,7 +19,8 @@ const CDC = {
         const s = localStorage.getItem('cdc_carte'); if (s) return JSON.parse(s);
       }
     }
-    const r = await fetch('carte.json?t=' + Date.now(), {cache: 'no-store'});
+    const base = (document.querySelector('script[src*="commun.js"]') || {}).src || location.href;
+    const r = await fetch(new URL('carte.json', base).href + '?t=' + Date.now(), {cache: 'no-store'});
     if (!r.ok) throw new Error('carte introuvable');
     return r.json();
   },

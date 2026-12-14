@@ -91,6 +91,6 @@ a { color: var(--caramel); }
 .carteFid { border-top: 6px solid var(--brun); }
 .carteS { border-top-color: #4f7a3a; }
 .carteS h2 { color: #3f6430; }
-.carteS .tampon.plein { background-color: #4f7a3a; }
+.carteS .tampon.plein { background: #4f7a3a url(img/sachet.png) center/cover; }
 .modal .lab { display: block; font-size: .85rem; color: var(--doux); margin: 10px 0 3px; }
 .modal .champ { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--creme2); border-radius: 8px; }

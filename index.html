@@ -50,6 +50,12 @@
     <a class="insta" id="insta" target="_blank" rel="noopener">📸 Suivez-nous sur Instagram</a>
     <a class="insta avis" id="avis" target="_blank" rel="noopener" hidden>⭐ Laisser un avis Google</a>
   </div>
+  <div class="bloc" id="blocWifi" hidden>
+    <h2>📶 Wi-Fi gratuit</h2>
+    <div class="infos-ligne"><span class="ic">📡</span><span>Réseau : <b id="wifiReseau"></b></span></div>
+    <div class="infos-ligne"><span class="ic">🔑</span><span>Mot de passe : <b id="wifiMdp"></b></span></div>
+    <button class="btn clair" id="btnCopierWifi">📋 Copier le mot de passe</button>
+  </div>
   <div class="bloc" id="blocPhotos" hidden>
     <h2>En images</h2>
     <div class="galerie" id="galerie"></div>
@@ -213,6 +219,15 @@ function afficherOptions(opt, vrac) {
   };
   $('vracZone').innerHTML = vrac.length ? `<section class="categorie" id="vrac"><h2>Thé &amp; café en vrac</h2>
     <div class="sous">Au poids, à emporter</div>${rayon('the', '🍃 Thés')}${rayon('cafe', '☕ Cafés')}</section>` : '';
+  // Wi-Fi
+  const w = opt.wifi;
+  $('blocWifi').hidden = !(w.actif && w.reseau);
+  $('wifiReseau').textContent = w.reseau || ''; $('wifiMdp').textContent = w.motdepasse || '';
+  $('btnCopierWifi').hidden = !w.motdepasse;
+  $('btnCopierWifi').onclick = async () => {
+    try { await navigator.clipboard.writeText(w.motdepasse); toast('Mot de passe copié : colle-le dans les réglages Wi-Fi'); }
+    catch (e) { toast('Mot de passe : ' + w.motdepasse, 6000); }
+  };
   // Avis Google
   $('avis').hidden = !(opt.avis.actif && /^https:\/\//.test(opt.avis.lien)); if (!$('avis').hidden) $('avis').href = opt.avis.lien;
   // Message « Nouveau »

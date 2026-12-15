@@ -635,7 +635,8 @@ const OPTIONS = [
   ['parrainage', '🤝 Parrainage', 'Le parrain gagne 1 tampon Consommations quand son ami vient. Au comptoir : Fidélité → Tampons.'],
   ['allergenes', '🥜 Allergènes et « fait maison »', 'À cocher pour chaque article dans ✏️ Carte.'],
   ['vrac', '🫖 Rayon thé et café en vrac', 'Pour chaque produit : prix au 100 g (curseur de poids) ou prix par format.'],
-  ['avis', '🔎 Avis Google', 'Bouton « Laisser un avis » dans l\'onglet Infos.']
+  ['avis', '🔎 Avis Google', 'Bouton « Laisser un avis » dans l\'onglet Infos.'],
+  ['wifi', '📶 Wi-Fi gratuit', 'Nom du réseau et mot de passe dans l\'onglet Infos de l\'appli (pas sur le site).']
 ];
 function champ(k, ch, lib, type = 'text', extra = '') {
   const v = optionsCafe[k][ch] ?? '';
@@ -651,6 +652,8 @@ function corpsOption(k) {
       `<label>Photo</label>${o.photo ? `<img src="${o.photo}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;display:block">` : ''}
        <button class="mini" data-photo="plat">📷 ${o.photo ? 'Changer' : 'Ajouter'} la photo</button> ${o.photo ? '<button class="mini rouge" data-sansphoto="plat">Retirer</button>' : ''}`;
     case 'anniversaire': return champ(k, 'cadeau', 'Cadeau offert') + champ(k, 'jours', 'Valable combien de jours (à partir du jour J)', 'number', 'min="1" max="31"');
+    case 'wifi': return champ(k, 'reseau', 'Nom du réseau') + champ(k, 'motdepasse', 'Mot de passe') +
+      '<p class="note">Si tu changes le mot de passe de la box, change-le ici aussi… et réimprime le QR Wi-Fi du chevalet.</p>';
     case 'avis': return champ(k, 'lien', 'Lien Google pour laisser un avis', 'url', 'placeholder="https://g.page/r/..."') +
       '<p class="note">Google Maps → ta fiche → « Demander des avis » ou « Partager » → copier le lien.</p>';
     case 'vrac': return vracListe.map((v, i) => `<div class="vrac-ed">
@@ -840,6 +843,7 @@ const AIDE = [
   ['⚙️ Les options', 'Envoyer un message « Nouveau » aux clients', `⚙️ Options → <b>📣 Message</b> : titre et texte → Enregistrer. Chaque client le voit une fois à l'ouverture de l'appli. Si tu changes le texte, ils le reverront.`],
   ['⚙️ Les options', 'Rayon thé et café en vrac', `⚙️ Options → <b>🫖 Rayon vrac</b> → <b>➕ Ajouter</b>. Pour chaque produit, choisis :<ul><li><b>Prix au 100 g</b> : le client choisit son poids (10 g à 1 kg) avec un curseur.</li><li><b>Prix par format</b> : tu entres chaque format et son prix (ex : 250 g = 11,50 €).</li></ul>Puis Enregistrer.`],
   ['⚙️ Les options', 'Bouton « Laisser un avis Google »', `⚙️ Options → <b>🔎 Avis Google</b> → colle le lien de ta fiche Google → Enregistrer. Le bouton apparaît dans l'onglet Infos de l'appli.`],
+  ['⚙️ Les options', 'Wi-Fi gratuit', `⚙️ Options → <b>📶 Wi-Fi gratuit</b> : nom du réseau et mot de passe → Enregistrer. Le client les voit dans l'onglet Infos de l'appli, avec un bouton pour copier le mot de passe. Le chevalet imprimé a aussi un QR Wi-Fi.`],
   ['🧾 Suivi', 'Voir les récompenses offertes', `Onglet <b>🧾 Récompenses</b> : date, carte, nom et e-mail du client. Filtre « Ce mois-ci » et <b>⬇️ Exporter</b> pour ouvrir la liste dans Excel ou LibreOffice (comptabilité).`],
   ['🧾 Suivi', 'Imprimer le QR code de l\'appli', `Onglet <b>🔳 QR</b> → <b>🖨️ Imprimer</b>. Ce QR ouvre la carte et permet d'installer l'appli.`],
   ['🧾 Suivi', 'Un client ne voit pas mes changements', `Ils sont en ligne tout de suite. Le client peut fermer complètement l'appli et la rouvrir.`],

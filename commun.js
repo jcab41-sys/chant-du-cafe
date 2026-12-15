@@ -94,7 +94,8 @@ const CDC = {
       parrainage: {actif: false},
       allergenes: {actif: false},
       vrac: {actif: false},
-      avis: {actif: false, lien: ''}
+      avis: {actif: false, lien: ''},
+      wifi: {actif: true, reseau: 'le-chant-du-cafe', motdepasse: 'lechantducafe'}
     };
     for (const k in d) d[k] = {...d[k], ...(o[k] || {})};
     return d;

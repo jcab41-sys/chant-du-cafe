@@ -50,6 +50,11 @@
     <a class="insta" id="insta" target="_blank" rel="noopener">📸 Suivez-nous sur Instagram</a>
     <a class="insta avis" id="avis" target="_blank" rel="noopener" hidden>⭐ Laisser un avis Google</a>
   </div>
+  <div class="bloc" id="blocIdees" hidden>
+    <h2>💡 Boîte à idées</h2>
+    <p style="margin:0">Une idée pour améliorer le café, la carte, le service ou l'appli ? Dites-nous tout !</p>
+    <button class="btn or" id="btnIdee">✍️ Proposer une idée</button>
+  </div>
   <div class="bloc" id="blocWifi" hidden>
     <h2>📶 Wi-Fi gratuit</h2>
     <div class="infos-ligne"><span class="ic">📡</span><span>Réseau : <b id="wifiReseau"></b></span></div>
@@ -103,6 +108,23 @@
     <p class="note" id="recErreur" style="color:#a33"></p>
     <button class="btn or" id="btnRecContinuer">Continuer : scanner le code du comptoir</button>
     <button class="btn clair" id="btnRecAnnuler">Annuler</button>
+  </div>
+</div>
+
+<div class="modal" id="modalIdee">
+  <div class="boite" style="max-height:92vh;overflow:auto">
+    <h2 style="font-family:var(--titre);margin-top:0">💡 Votre idée</h2>
+    <label class="lab">C'est à propos de…</label><select id="ideeCat" class="champ"></select>
+    <label class="lab">Votre idée</label><textarea id="ideeTexte" class="champ" maxlength="1000" style="min-height:110px" placeholder="Écrivez ici…"></textarea>
+    <label class="lab">Nom et prénom</label><input id="ideeNom" class="champ" autocomplete="name">
+    <label class="lab">E-mail</label><input id="ideeEmail" class="champ" type="email" inputmode="email" autocomplete="email">
+    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:.92rem">
+      <input type="checkbox" id="ideeMailing" style="width:22px;height:22px;flex:none;margin-top:1px">
+      <span>J'accepte de recevoir les nouvelles du café par e-mail (désinscription possible à tout moment en le demandant au café).</span></label>
+    <p class="note" id="ideeErreur" style="color:#a33"></p>
+    <button class="btn or" id="btnIdeeEnvoyer">📨 Envoyer</button>
+    <button class="btn clair" id="btnIdeeAnnuler">Annuler</button>
+    <p class="note">Votre idée n'est lue que par l'équipe du café.</p>
   </div>
 </div>
 
@@ -219,6 +241,8 @@ function afficherOptions(opt, vrac) {
   };
   $('vracZone').innerHTML = vrac.length ? `<section class="categorie" id="vrac"><h2>Thé &amp; café en vrac</h2>
     <div class="sous">Au poids, à emporter</div>${rayon('the', '🍃 Thés')}${rayon('cafe', '☕ Cafés')}</section>` : '';
+  // Boîte à idées
+  $('blocIdees').hidden = !(opt.idees.actif && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId);
   // Wi-Fi
   const w = opt.wifi;
   $('blocWifi').hidden = !(w.actif && w.reseau);
@@ -257,6 +281,31 @@ $('vracZone').addEventListener('click', e => {
   const b = e.target.closest('.format'); if (!b) return;
   b.parentNode.querySelectorAll('.format').forEach(x => x.classList.toggle('actif', x === b));
 });
+
+// ---------- Boîte à idées ----------
+$('ideeCat').innerHTML = Object.entries(CDC.CATEGORIES_IDEES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('btnIdee').onclick = () => {
+  const moi = JSON.parse(localStorage.getItem('cdc_client') || '{}');
+  if (!$('ideeNom').value) $('ideeNom').value = moi.nom || '';
+  if (!$('ideeEmail').value) $('ideeEmail').value = moi.email || '';
+  $('ideeErreur').textContent = ''; $('modalIdee').classList.add('ouvert');
+};
+$('btnIdeeAnnuler').onclick = () => $('modalIdee').classList.remove('ouvert');
+$('btnIdeeEnvoyer').onclick = async () => {
+  const i = {categorie: $('ideeCat').value, texte: $('ideeTexte').value.trim(), nom: $('ideeNom').value.trim(),
+             email: $('ideeEmail').value.trim(), mailing: $('ideeMailing').checked};
+  if (i.texte.length < 3) { $('ideeErreur').textContent = 'Écrivez votre idée.'; return; }
+  if (i.nom.length < 2) { $('ideeErreur').textContent = 'Indiquez votre nom et prénom.'; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(i.email)) { $('ideeErreur').textContent = 'Adresse e-mail non valide.'; return; }
+  $('btnIdeeEnvoyer').disabled = true;
+  try {
+    await CDC.envoyerIdee(window.FIREBASE_CONFIG.projectId, i);
+    localStorage.setItem('cdc_client', JSON.stringify({nom: i.nom, email: i.email}));
+    $('ideeTexte').value = ''; $('ideeMailing').checked = false; $('modalIdee').classList.remove('ouvert');
+    toast('Merci ! Votre idée a bien été envoyée 💡', 4500);
+  } catch (e) { $('ideeErreur').textContent = 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.'; }
+  $('btnIdeeEnvoyer').disabled = false;
+};
 
 // ---------- Anniversaire ----------
 function anniv() { try { return JSON.parse(localStorage.getItem('cdc_anniv')) || null; } catch (e) { return null; } }

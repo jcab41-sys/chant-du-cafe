@@ -45,6 +45,21 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Boîte à idées : le client envoie (nom, e-mail, idée, accord mailing), seule l'équipe lit
+    match /idees/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nom', 'email', 'categorie', 'texte', 'mailing', 'date'])
+                    && request.resource.data.keys().hasAll(['nom', 'email', 'categorie', 'texte', 'mailing', 'date'])
+                    && request.resource.data.nom is string && request.resource.data.nom.size() >= 2 && request.resource.data.nom.size() <= 80
+                    && request.resource.data.email is string && request.resource.data.email.size() <= 120
+                    && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+                    && request.resource.data.categorie in ['appli', 'magasin', 'service', 'menu', 'autre']
+                    && request.resource.data.texte is string && request.resource.data.texte.size() >= 3 && request.resource.data.texte.size() <= 1000
+                    && request.resource.data.mailing is bool
+                    && request.resource.data.date is timestamp;
+      allow read, delete: if equipe();
+      allow update: if equipe() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lu', 'mailing']);
+    }
+
     match /roles/{uid} {
       allow read: if connecte() && (request.auth.uid == uid || admin());
       // 1er administrateur : une seule fois, à la première installation

@@ -95,7 +95,8 @@ const CDC = {
       allergenes: {actif: false},
       vrac: {actif: false},
       avis: {actif: false, lien: ''},
-      wifi: {actif: true, reseau: 'le-chant-du-cafe', motdepasse: 'lechantducafe'}
+      wifi: {actif: true, reseau: 'le-chant-du-cafe', motdepasse: 'lechantducafe'},
+      idees: {actif: false}
     };
     for (const k in d) d[k] = {...d[k], ...(o[k] || {})};
     return d;
@@ -127,6 +128,16 @@ const CDC = {
     if (Math.abs(Date.now() / 1000 - Number(t)) > CDC.VALIDITE_S) throw new Error('Code expiré : demande un nouveau QR code au comptoir.');
     if (!CDC.CARTES.includes(carte) || !'TRXA'.includes(action)) throw new Error('Code inconnu.');
     return {carte, action, nombre: Math.max(1, Math.min(10, parseInt(nombre, 10) || 1)), code: n};
+  },
+
+  // ---------- Boîte à idées ----------
+  CATEGORIES_IDEES: {appli: '📱 L\'appli', magasin: '🏠 Le café, la boutique', service: '🤝 Le service', menu: '🍰 Une idée pour la carte', autre: '💬 Autre'},
+  async envoyerIdee(projet, i) {
+    const url = `https://firestore.googleapis.com/v1/projects/${projet}/databases/(default)/documents/idees`;
+    const corps = {fields: {nom: {stringValue: i.nom}, email: {stringValue: i.email}, categorie: {stringValue: i.categorie},
+      texte: {stringValue: i.texte}, mailing: {booleanValue: !!i.mailing}, date: {timestampValue: new Date().toISOString()}}};
+    const rep = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
+    if (!rep.ok) throw new Error('envoi ' + rep.status);
   },
 
   // ---------- Récompense : enregistrement nom + e-mail (suivi comptable) ----------

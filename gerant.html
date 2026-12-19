@@ -131,6 +131,7 @@
   <button data-p="carte">✏️ Carte</button>
   <button data-p="options">⚙️ Options</button>
   <button data-p="recompenses">🧾 Récompenses</button>
+  <button data-p="idees">💡 Idées <span id="nbIdees" class="badge" hidden></span></button>
   <button data-p="equipe" data-admin>👥 Équipe</button>
   <button data-p="qr">🔳 QR</button>
   <button data-p="compte">👤 Mon compte</button>
@@ -217,6 +218,25 @@
     <div class="etat" id="etatOpt">À jour</div>
   </div>
   <input type="file" id="fichierOpt" accept="image/*" hidden>
+</section>
+
+<section class="vue" id="p-idees">
+  <div class="bloc">
+    <h2>💡 Boîte à idées</h2>
+    <p class="note" style="margin-top:0">Idées envoyées par les clients depuis l'appli (onglet Infos). Visible seulement par l'équipe.</p>
+    <div style="display:flex;gap:8px"><select id="filtreCat"><option value="">Toutes les catégories</option></select>
+      <select id="filtreLu"><option value="">Toutes</option><option value="nonlu">Non lues</option></select></div>
+    <div id="listeIdees"><p class="note">Chargement…</p></div>
+    <button class="btn clair" id="btnRechargerIdees">🔄 Actualiser</button>
+  </div>
+  <div class="bloc">
+    <h2>📧 Liste de mailing</h2>
+    <p class="note" style="margin-top:0">Seulement les clients qui ont coché « J'accepte de recevoir les nouvelles du café ».</p>
+    <p id="infoMailing"></p>
+    <button class="btn" id="btnCopierMails">📋 Copier toutes les adresses</button>
+    <button class="btn clair" id="btnCsvMails">⬇️ Exporter (tableur CSV)</button>
+    <p class="note">Astuce : colle les adresses dans le champ « Cci » de ton e-mail, pour que les clients ne voient pas les adresses des autres.</p>
+  </div>
 </section>
 
 <section class="vue" id="p-recompenses">
@@ -383,6 +403,7 @@ async function demarrer(u) {
   await chargerTout();
   initFid();
   chargerRecompenses();
+  chargerIdees();
   if (estAdmin) chargerEquipe();
 }
 
@@ -636,7 +657,8 @@ const OPTIONS = [
   ['allergenes', '🥜 Allergènes et « fait maison »', 'À cocher pour chaque article dans ✏️ Carte.'],
   ['vrac', '🫖 Rayon thé et café en vrac', 'Pour chaque produit : prix au 100 g (curseur de poids) ou prix par format.'],
   ['avis', '🔎 Avis Google', 'Bouton « Laisser un avis » dans l\'onglet Infos.'],
-  ['wifi', '📶 Wi-Fi gratuit', 'Nom du réseau et mot de passe dans l\'onglet Infos de l\'appli (pas sur le site).']
+  ['wifi', '📶 Wi-Fi gratuit', 'Nom du réseau et mot de passe dans l\'onglet Infos de l\'appli (pas sur le site).'],
+  ['idees', '💡 Boîte à idées', 'Les clients envoient leurs idées depuis l\'onglet Infos. À lire dans 💡 Idées.']
 ];
 function champ(k, ch, lib, type = 'text', extra = '') {
   const v = optionsCafe[k][ch] ?? '';
@@ -752,6 +774,65 @@ $('btnOptions').onclick = async () => {
   $('btnOptions').disabled = false;
 };
 
+// ================= Boîte à idées + mailing (toute l'équipe) =================
+let idees = [];
+$('filtreCat').innerHTML += Object.entries(CDC.CATEGORIES_IDEES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+async function chargerIdees() {
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'idees'), F.orderBy('date', 'desc'), F.limit(500)));
+    idees = s.docs.map(d => { const x = d.data(); return {id: d.id, ...x, date: x.date && x.date.toDate ? x.date.toDate() : new Date(x.date)}; });
+    afficherIdees();
+  } catch (e) { $('listeIdees').innerHTML = `<p class="note ko">${CDC.esc(messageErreur(e))}</p>`; }
+}
+function listeMailing() {
+  const vus = new Map();
+  for (const i of [...idees].reverse()) if (i.mailing) vus.set(i.email.toLowerCase(), {nom: i.nom, email: i.email, date: i.date});
+  return [...vus.values()];
+}
+function afficherIdees() {
+  const c = $('filtreCat').value, nl = $('filtreLu').value === 'nonlu';
+  const l = idees.filter(i => (!c || i.categorie === c) && (!nl || !i.lu));
+  const nonLues = idees.filter(i => !i.lu).length;
+  $('nbIdees').hidden = !nonLues; $('nbIdees').textContent = nonLues;
+  $('listeIdees').innerHTML = l.map(i => `<div class="rec" style="${i.lu ? 'opacity:.6' : ''}">
+      <b>${CDC.esc(CDC.CATEGORIES_IDEES[i.categorie] || i.categorie)}</b>${i.lu ? '' : ' <span class="badge admin">nouveau</span>'}
+      <p style="margin:6px 0;white-space:pre-line">${CDC.esc(i.texte)}</p>
+      <small>${CDC.esc(i.nom)} · <a href="mailto:${CDC.esc(i.email)}">${CDC.esc(i.email)}</a> · ${i.date.toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}${i.mailing ? ' · 📧 mailing' : ''}</small>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        ${i.lu ? '' : `<button class="mini" data-lu="${i.id}">✔ Marquer comme lu</button>`}
+        ${i.mailing ? `<button class="mini" data-sansmail="${i.id}">Retirer du mailing</button>` : ''}
+        <button class="mini rouge" data-suppr-idee="${i.id}">Supprimer</button></div></div>`).join('') || '<p class="note">Aucune idée pour l\'instant.</p>';
+  const m = listeMailing();
+  $('infoMailing').innerHTML = `<b>${m.length}</b> adresse${m.length > 1 ? 's' : ''} dans la liste.`;
+}
+$('filtreCat').onchange = $('filtreLu').onchange = afficherIdees;
+$('btnRechargerIdees').onclick = chargerIdees;
+$('listeIdees').addEventListener('click', async e => {
+  const d = e.target.dataset;
+  try {
+    if (d.lu) await F.updateDoc(F.doc(db, 'idees', d.lu), {lu: true});
+    else if (d.sansmail) {
+      const email = idees.find(i => i.id === d.sansmail).email.toLowerCase();
+      if (!confirm(`Retirer ${email} de la liste de mailing ?`)) return;
+      for (const i of idees.filter(x => x.mailing && x.email.toLowerCase() === email)) await F.updateDoc(F.doc(db, 'idees', i.id), {mailing: false});
+    } else if (d.supprIdee) { if (!confirm('Supprimer cette idée ?')) return; await F.deleteDoc(F.doc(db, 'idees', d.supprIdee)); }
+    else return;
+    chargerIdees();
+  } catch (err) { toast(messageErreur(err), 5000); }
+});
+$('btnCopierMails').onclick = async () => {
+  const t = listeMailing().map(m => m.email).join(', ');
+  if (!t) { toast('La liste est vide'); return; }
+  try { await navigator.clipboard.writeText(t); toast('Adresses copiées : colle-les dans « Cci »'); } catch (e) { prompt('Copie ces adresses :', t); }
+};
+$('btnCsvMails').onclick = () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lignes = [['Nom', 'E-mail', 'Inscrit le'].map(q).join(';')].concat(listeMailing().map(m => [m.nom, m.email, m.date.toLocaleDateString('fr-FR')].map(q).join(';')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lignes.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+  a.download = `mailing-chant-du-cafe-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+
 // ================= Récompenses (toute l'équipe) =================
 let recompenses = [], filtreRec = '';
 async function chargerRecompenses() {
@@ -844,6 +925,8 @@ const AIDE = [
   ['⚙️ Les options', 'Rayon thé et café en vrac', `⚙️ Options → <b>🫖 Rayon vrac</b> → <b>➕ Ajouter</b>. Pour chaque produit, choisis :<ul><li><b>Prix au 100 g</b> : le client choisit son poids (10 g à 1 kg) avec un curseur.</li><li><b>Prix par format</b> : tu entres chaque format et son prix (ex : 250 g = 11,50 €).</li></ul>Puis Enregistrer.`],
   ['⚙️ Les options', 'Bouton « Laisser un avis Google »', `⚙️ Options → <b>🔎 Avis Google</b> → colle le lien de ta fiche Google → Enregistrer. Le bouton apparaît dans l'onglet Infos de l'appli.`],
   ['⚙️ Les options', 'Wi-Fi gratuit', `⚙️ Options → <b>📶 Wi-Fi gratuit</b> : nom du réseau et mot de passe → Enregistrer. Le client les voit dans l'onglet Infos de l'appli, avec un bouton pour copier le mot de passe. Le chevalet imprimé a aussi un QR Wi-Fi.`],
+  ['🧾 Suivi', 'Lire les idées des clients', `Onglet <b>💡 Idées</b> : le chiffre rouge = idées non lues. Touche <b>✔ Marquer comme lu</b> quand c'est vu. Filtre par catégorie (appli, café, service, carte).`],
+  ['🧾 Suivi', 'Envoyer un mailing aux clients', `Onglet <b>💡 Idées</b> → <b>📧 Liste de mailing</b> → <b>📋 Copier toutes les adresses</b>, puis colle-les dans le champ <b>Cci</b> de ton e-mail (pas « À »). Seuls les clients qui ont coché la case d'accord sont dans la liste. Si un client ne veut plus rien recevoir : <b>Retirer du mailing</b> sous son idée.`],
   ['🧾 Suivi', 'Voir les récompenses offertes', `Onglet <b>🧾 Récompenses</b> : date, carte, nom et e-mail du client. Filtre « Ce mois-ci » et <b>⬇️ Exporter</b> pour ouvrir la liste dans Excel ou LibreOffice (comptabilité).`],
   ['🧾 Suivi', 'Imprimer le QR code de l\'appli', `Onglet <b>🔳 QR</b> → <b>🖨️ Imprimer</b>. Ce QR ouvre la carte et permet d'installer l'appli.`],
   ['🧾 Suivi', 'Un client ne voit pas mes changements', `Ils sont en ligne tout de suite. Le client peut fermer complètement l'appli et la rouvrir.`],

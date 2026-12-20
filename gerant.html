@@ -84,6 +84,14 @@
   details.faq[open] summary::before { content: "▾ "; }
   details.faq div { margin: 8px 0 2px 14px; line-height: 1.5; }
   details.faq ol { margin: 4px 0; padding-left: 20px; }
+  .tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .tuile { background: #fffaf2; border: 1px solid var(--creme2); border-radius: 14px; padding: 14px 8px; text-align: center; cursor: pointer; color: var(--brun); font: inherit; }
+  .tuile .ic { font-size: 2rem; display: block; } .tuile b { display: block; margin-top: 4px; } .tuile small { color: var(--doux); }
+  .tuile.nouveau { border-style: dashed; background: #fff; }
+  .icones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .icones button { font-size: 1.4rem; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--creme2); background: #fff; }
+  .icones button.actif { border: 2px solid var(--caramel); background: #fbf1e4; }
+  .retourTheme { background: none; border: 0; color: var(--caramel); font-weight: 600; padding: 6px 0; font-size: 1rem; }
   @media print { body * { visibility: hidden; } #affiche, #affiche * { visibility: visible; } #affiche { position: absolute; inset: 0; } }
 </style>
 </head>
@@ -199,7 +207,6 @@
   <div class="bloc">
     <h2>La carte</h2>
     <div id="editeur"></div>
-    <button class="btn clair" id="btnAjCat">➕ Ajouter une catégorie</button>
   </div>
   <div class="publier">
     <button class="btn" id="btnPublier" style="margin:0">📤 Publier les changements</button>
@@ -518,16 +525,30 @@ $('postsInsta').oninput = () => {
   marquer();
 };
 
+let themeOuvert = null;   // null = liste des thèmes, sinon numéro du thème ouvert
 function dessinerEditeur() {
-  $('editeur').innerHTML = edit.categories.map((c, ci) => `
+  const cats = edit.categories;
+  if (themeOuvert === null || !cats[themeOuvert]) {
+    themeOuvert = null;
+    $('editeur').innerHTML = `<p class="note" style="margin-top:0">Touche un thème pour changer ses prix et ses articles.</p><div class="tuiles">` +
+      cats.map((c, ci) => `<button class="tuile" data-act="ouvrir" data-c="${ci}"><span class="ic">${CDC.iconeTheme(c)}</span>
+        <b>${CDC.esc(c.titre || 'Sans nom')}</b><small>${(c.articles || []).length} article${(c.articles || []).length > 1 ? 's' : ''}</small></button>`).join('') +
+      `<button class="tuile nouveau" data-act="nouveauTheme"><span class="ic">➕</span><b>Nouveau thème</b><small>ex : Crêpes</small></button></div>`;
+    return;
+  }
+  const ci = themeOuvert, c = cats[ci], ic = CDC.iconeTheme(c);
+  $('editeur').innerHTML = `
+    <button class="retourTheme" data-act="retour">‹ Tous les thèmes</button>
     <div class="cat">
-      <div class="cat-tete">
-        <input value="${CDC.esc(c.titre)}" data-c="${ci}" data-f="titre" placeholder="Nom de la catégorie">
-        <button class="mini" data-act="catHaut" data-c="${ci}">↑</button>
-        <button class="mini" data-act="catBas" data-c="${ci}">↓</button>
-        <button class="mini rouge" data-act="catSuppr" data-c="${ci}">✕</button>
-      </div>
-      <label>Sous-titre (facultatif)</label><input value="${CDC.esc(c.sousTitre || '')}" data-c="${ci}" data-f="sousTitre">
+      <label>Nom du thème</label><input value="${CDC.esc(c.titre)}" data-c="${ci}" data-f="titre" placeholder="ex : Crêpes" style="font-weight:700">
+      <label>Icône</label>
+      <div class="icones">${CDC.ICONES.map(x => `<button class="${x === ic ? 'actif' : ''}" data-act="icone" data-c="${ci}" data-ic="${x}">${x}</button>`).join('')}</div>
+      <label>Sous-titre (facultatif)</label><input value="${CDC.esc(c.sousTitre || '')}" data-c="${ci}" data-f="sousTitre" placeholder="ex : Nos crêpes faites maison">
+      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+        <button class="mini" data-act="catHaut" data-c="${ci}">◀ Avancer dans la liste</button>
+        <button class="mini" data-act="catBas" data-c="${ci}">Reculer ▶</button>
+        <button class="mini rouge" data-act="catSuppr" data-c="${ci}">Supprimer le thème</button></div>
+      <h3 style="font-family:var(--titre);color:var(--brun);margin:18px 0 0">Articles</h3>
       ${(c.articles || []).map((a, ai) => `
         <div class="art">
           <input value="${CDC.esc(a.nom)}" data-c="${ci}" data-a="${ai}" data-f="nom" placeholder="Nom">
@@ -544,9 +565,10 @@ function dessinerEditeur() {
             <button class="mini" data-act="artBas" data-c="${ci}" data-a="${ai}">↓</button>
             <button class="mini rouge" data-act="artSuppr" data-c="${ci}" data-a="${ai}">Supprimer</button>
           </div>
-        </div>`).join('')}
-      <button class="mini" style="margin-top:10px" data-act="artAjout" data-c="${ci}">➕ Ajouter un article</button>
-    </div>`).join('');
+        </div>`).join('') || '<p class="note">Pas encore d\'article dans ce thème.</p>'}
+      <button class="btn clair" data-act="artAjout" data-c="${ci}">➕ Ajouter un article</button>
+    </div>
+    <button class="retourTheme" data-act="retour">‹ Tous les thèmes</button>`;
 }
 $('editeur').addEventListener('input', e => {
   const el = e.target;
@@ -570,11 +592,20 @@ $('editeur').addEventListener('input', e => {
 const echanger = (t, i, j) => { if (j < 0 || j >= t.length) return; [t[i], t[j]] = [t[j], t[i]]; };
 $('editeur').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const ci = +b.dataset.c, ai = +b.dataset.a, cats = edit.categories, arts = cats[ci].articles;
+  const ci = +b.dataset.c, ai = +b.dataset.a, cats = edit.categories, arts = cats[ci] ? (cats[ci].articles = cats[ci].articles || []) : [];
+  const enHaut = () => $('editeur').scrollIntoView({behavior: 'smooth'});
   switch (b.dataset.act) {
-    case 'catHaut': echanger(cats, ci, ci - 1); break;
-    case 'catBas': echanger(cats, ci, ci + 1); break;
-    case 'catSuppr': if (!confirm(`Supprimer la catégorie « ${cats[ci].titre} » et tous ses articles ?`)) return; cats.splice(ci, 1); break;
+    case 'ouvrir': themeOuvert = ci; dessinerEditeur(); enHaut(); return;
+    case 'retour': themeOuvert = null; dessinerEditeur(); enHaut(); return;
+    case 'nouveauTheme': {
+      const nom = (prompt('Nom du nouveau thème (ex : Crêpes) :') || '').trim(); if (!nom) return;
+      cats.push({titre: nom, articles: []}); themeOuvert = cats.length - 1;
+      cats[themeOuvert].icone = CDC.iconeTheme(cats[themeOuvert]); break;
+    }
+    case 'icone': cats[ci].icone = b.dataset.ic; break;
+    case 'catHaut': if (ci > 0) { echanger(cats, ci, ci - 1); themeOuvert = ci - 1; } break;
+    case 'catBas': if (ci < cats.length - 1) { echanger(cats, ci, ci + 1); themeOuvert = ci + 1; } break;
+    case 'catSuppr': if (!confirm(`Supprimer le thème « ${cats[ci].titre} » et tous ses articles ?`)) return; cats.splice(ci, 1); themeOuvert = null; break;
     case 'artHaut': echanger(arts, ai, ai - 1); break;
     case 'artBas': echanger(arts, ai, ai + 1); break;
     case 'artSuppr': if (!confirm(`Supprimer « ${arts[ai].nom} » ?`)) return; arts.splice(ai, 1); break;
@@ -582,7 +613,6 @@ $('editeur').addEventListener('click', e => {
   }
   marquer(); dessinerEditeur();
 });
-$('btnAjCat').onclick = () => { edit.categories.push({titre: 'Nouvelle catégorie', articles: []}); marquer(); dessinerEditeur(); };
 
 // ---- Photos (enregistrées dans Firestore, réduites) ----
 function dessinerPhotos() {
@@ -913,7 +943,8 @@ const AIDE = [
   ['☕ Au comptoir : fidélité', 'Cadeau d\'anniversaire', `Si l'option est allumée : le client touche <b>🎁 Utiliser mon cadeau</b> (onglet Fidélité de son appli), donne son nom et son e-mail. Toi : onglet Fidélité → <b>🎂 Anniv.</b>, le client scanne. Une seule fois par an.`],
   ['☕ Au comptoir : fidélité', 'Parrainage', `Quand un client vient avec un ami qu'il a parrainé : donne <b>1 tampon Consommations</b> au parrain (Fidélité → ☕ Consommations → Tampons).`],
   ['☕ Au comptoir : fidélité', 'Le client n\'arrive pas à scanner', `<ul><li>Monte la <b>luminosité</b> de ton écran au maximum.</li><li>Le client tient son téléphone à 20-30 cm.</li><li>« Code expiré » : attends le nouveau code (il change toutes les 20 s).</li><li>Bouton gris chez le client : il ferme complètement l'appli et la rouvre.</li></ul>`],
-  ['✏️ La carte et les infos', 'Changer un prix, ajouter ou retirer un article', `Onglet <b>✏️ Carte</b> → section « La carte ». Modifie, puis touche <b>📤 Publier les changements</b> en bas. C'est visible tout de suite chez les clients.`],
+  ['✏️ La carte et les infos', 'Changer un prix, ajouter ou retirer un article', `Onglet <b>✏️ Carte</b> → section « La carte » → touche le <b>thème</b> (ex : ☕ Boissons chaudes). Modifie, puis touche <b>📤 Publier les changements</b> en bas. C'est visible tout de suite chez les clients.`],
+  ['✏️ La carte et les infos', 'Créer un nouveau thème (ex : crêpes)', `Onglet <b>✏️ Carte</b> → « La carte » → tuile <b>➕ Nouveau thème</b> → écris le nom → choisis l'icône (ex : 🥞) → <b>➕ Ajouter un article</b> pour chaque sorte, avec son prix → <b>📤 Publier</b>. « ◀ Avancer » / « Reculer ▶ » change sa place dans la liste.`],
   ['✏️ La carte et les infos', 'Un produit n\'est plus disponible aujourd\'hui', `Onglet <b>✏️ Carte</b> → coche <b>Épuisé</b> sous l'article → <b>Publier</b>. Il apparaît grisé chez le client. Décoche quand il revient.`],
   ['✏️ La carte et les infos', 'Mettre une annonce (fermeture, événement…)', `Onglet <b>✏️ Carte</b> → « Annonce du moment » → écris le texte → <b>Publier</b>. Un bandeau apparaît en haut de l'appli. Vide le champ pour l'enlever.`],
   ['✏️ La carte et les infos', 'Changer les horaires', `Onglet <b>✏️ Carte</b> → « Horaires » (une ligne par jour) → <b>Publier</b>.`],

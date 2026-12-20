@@ -254,7 +254,7 @@ function afficher(c) {
     const al = (a.allergenes || []).filter(x => CDC.ALLERGENES.includes(x));
     return (a.faitMaison ? '<span class="badge-fm">Fait maison</span>' : '') + (al.length ? `<span class="al">Allergènes : ${al.map(E).join(', ')}</span>` : '');
   };
-  $('categories').innerHTML = (c.categories || []).map(cat => `<div class="categorie"><h3>${E(cat.titre)}</h3>
+  $('categories').innerHTML = (c.categories || []).map(cat => `<div class="categorie"><h3>${CDC.iconeTheme(cat)} ${E(cat.titre)}</h3>
     ${cat.sousTitre ? `<div class="sous">${E(cat.sousTitre)}</div>` : ''}
     ${(cat.articles || []).map(a => `<div class="article${a.epuise ? ' epuise' : ''}"><span class="nom">${E(a.nom)}
       ${a.desc ? `<span class="desc">${E(a.desc)}</span>` : ''}${badges(a)}</span><span class="prix">${CDC.prix(a.prix)}</span></div>`).join('')}</div>`).join('');

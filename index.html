@@ -24,8 +24,13 @@
 
 <!-- ===== Carte ===== -->
 <section class="vue active" id="vue-carte">
-  <div id="platDuJour"></div>
-  <nav class="chips" id="chips"></nav>
+  <div id="accueilThemes">
+    <div id="platDuJour"></div>
+    <div class="titre-themes">Que voulez-vous ?</div>
+    <div class="tuiles" id="tuilesThemes"></div>
+  </div>
+  <nav class="chips" id="chips" hidden></nav>
+  <button class="retour-themes" id="retourThemes" hidden>‹ Tous les thèmes</button>
   <div id="carte"><p style="padding:20px">Chargement de la carte…</p></div>
   <div id="vracZone"></div>
 </section>
@@ -169,6 +174,27 @@ function montrer(vue) {
   window.scrollTo(0, 0);
 }
 
+// ---------- Carte rangée par thèmes : tuiles, puis un seul thème avec onglets en haut ----------
+let themeClient = null;
+function appliquerTheme() {
+  const t = themeClient, accueil = t === null;
+  if (!accueil && !document.querySelector(`[data-theme="${t}"].categorie, #vrac[data-theme="${t}"]`)) { themeClient = null; return appliquerTheme(); }
+  $('accueilThemes').hidden = !accueil; $('chips').hidden = accueil; $('retourThemes').hidden = accueil;
+  document.querySelectorAll('#carte .categorie, #vracZone .categorie').forEach(s => s.hidden = accueil || s.dataset.theme !== t);
+  document.querySelectorAll('#chips button').forEach(b => {
+    b.classList.toggle('actif', b.dataset.theme === t);
+    if (b.dataset.theme === t) b.parentNode.scrollTo({left: b.offsetLeft - 20, behavior: 'smooth'});
+  });
+}
+function choisirTheme(t) {
+  if (themeClient === null) history.pushState({theme: t}, ''); else history.replaceState({theme: t}, '');
+  themeClient = t; appliquerTheme(); window.scrollTo(0, 0);
+}
+$('tuilesThemes').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) choisirTheme(b.dataset.theme); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) choisirTheme(b.dataset.theme); });
+$('retourThemes').onclick = () => history.back();
+window.addEventListener('popstate', e => { themeClient = (e.state && e.state.theme) || null; appliquerTheme(); window.scrollTo(0, 0); });
+
 // ---------- Carte ----------
 function afficherCarte() {
   const i = carte.infos || {};
@@ -178,11 +204,15 @@ function afficherCarte() {
 
   const cats = carte.categories || [], opt = CDC.options(carte.options);
   const vrac = opt.vrac.actif ? (carte.vrac || []) : [];
-  $('chips').innerHTML = cats.map((c, k) => `<a href="#cat${k}">${CDC.esc(c.titre)}</a>`).join('') + (vrac.length ? '<a href="#vrac">🫖 Vrac</a>' : '');
+  const themes = cats.map((c, k) => ({id: String(k), ic: CDC.iconeTheme(c), titre: c.titre, n: (c.articles || []).length}));
+  if (vrac.length) themes.push({id: 'vrac', ic: '🫖', titre: 'Thé & café en vrac', n: vrac.length});
+  $('tuilesThemes').innerHTML = themes.map(t => `<button class="tuile" data-theme="${t.id}"><span class="ic">${t.ic}</span>
+    <b>${CDC.esc(t.titre)}</b><small>${t.n} choix</small></button>`).join('');
+  $('chips').innerHTML = themes.map(t => `<button data-theme="${t.id}">${t.ic} ${CDC.esc(t.titre)}</button>`).join('');
   afficherOptions(opt, vrac);
   $('carte').innerHTML = cats.map((c, k) => `
-    <section class="categorie" id="cat${k}">
-      <h2>${CDC.esc(c.titre)}</h2>
+    <section class="categorie" id="cat${k}" data-theme="${k}">
+      <h2>${CDC.iconeTheme(c)} ${CDC.esc(c.titre)}</h2>
       ${c.sousTitre ? `<div class="sous">${CDC.esc(c.sousTitre)}</div>` : ''}
       ${(c.articles || []).map(a => `
         <div class="article${a.epuise ? ' epuise' : ''}">
@@ -190,6 +220,8 @@ function afficherCarte() {
           <span class="prix">${CDC.prix(a.prix)}</span>
         </div>`).join('')}
     </section>`).join('');
+
+  appliquerTheme();
 
   // Infos
   const lignes = [];
@@ -239,7 +271,7 @@ function afficherOptions(opt, vrac) {
       <div class="vrac-txt"><b>${CDC.esc(v.nom)}</b>${v.description ? `<span class="desc">${CDC.esc(v.description)}</span>` : ''}
         ${v.mode === 'formats' ? '' : `<span class="desc">${CDC.prix(v.prix100 || 0)} les 100 g</span>`}${choixPrix(v, i)}</div></div>`).join('');
   };
-  $('vracZone').innerHTML = vrac.length ? `<section class="categorie" id="vrac"><h2>Thé &amp; café en vrac</h2>
+  $('vracZone').innerHTML = vrac.length ? `<section class="categorie" id="vrac" data-theme="vrac"><h2>🫖 Thé &amp; café en vrac</h2>
     <div class="sous">Au poids, à emporter</div>${rayon('the', '🍃 Thés')}${rayon('cafe', '☕ Cafés')}</section>` : '';
   // Boîte à idées
   $('blocIdees').hidden = !(opt.idees.actif && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId);

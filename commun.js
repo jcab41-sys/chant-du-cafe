@@ -82,6 +82,15 @@ const CDC = {
   },
   autreCarte: k => k === 'C' ? 'S' : 'C',
 
+  // ---------- Thèmes de la carte : icônes ----------
+  ICONES: ['☕', '🍵', '🧊', '🥤', '🧃', '🍫', '🥛', '🍋', '🍽️', '🥪', '🥗', '🍳', '🧇', '🥞', '🍰', '🧁', '🍪', '🥐', '🍩', '🍨', '🍦', '🍓', '🍷', '🍺', '🎁', '⭐'],
+  iconeTheme(c) {
+    if (c.icone) return c.icone;
+    const t = (c.titre || '').toLowerCase();
+    return /chaud/.test(t) ? '☕' : /froid/.test(t) ? '🧊' : /gourmand/.test(t) ? '🍫' : /formule|midi|menu/.test(t) ? '🍽️'
+      : /sucr|dessert|glace/.test(t) ? '🍨' : /gaufre|sal/.test(t) ? '🧇' : /crêpe|crepe/.test(t) ? '🥞' : /thé|the/.test(t) ? '🍵' : '⭐';
+  },
+
   // ---------- Options activables (espace gérant → Options) ----------
   ALLERGENES: ['Gluten', 'Crustacés', 'Œufs', 'Poissons', 'Arachides', 'Soja', 'Lait', 'Fruits à coque',
     'Céleri', 'Moutarde', 'Sésame', 'Sulfites', 'Lupin', 'Mollusques'],

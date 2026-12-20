@@ -131,3 +131,18 @@ a { color: var(--caramel); }
 .chips button.actif { background: var(--brun); color: #fff; border-color: var(--brun); }
 .retour-themes { background: none; border: 0; color: var(--caramel); font-weight: 600; font-size: 1rem; padding: 12px 18px 0; }
 #accueilThemes .plat { margin-top: 14px; }
+
+/* Animations de saison */
+.saison-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+.saison-deco { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.saison-deco .g, .saison-deco .d { position: absolute; bottom: 8px; font-size: 2.1rem; animation: balance 3s ease-in-out infinite; }
+.saison-deco .g { left: 18px; } .saison-deco .d { right: 18px; animation-delay: 1.5s; }
+@keyframes balance { 50% { transform: rotate(-6deg) translateY(-2px); } }
+.guirlande { position: absolute; top: 4px; left: 6%; right: 6%; height: 18px; display: flex; justify-content: space-between;
+  border-top: 2px solid rgba(40,80,40,.7); border-radius: 0 0 50% 50% / 0 0 14px 14px; }
+.guirlande i { width: 9px; height: 9px; border-radius: 50%; margin-top: 3px; background: #e53935; box-shadow: 0 0 8px currentColor; color: #e53935; animation: clignote 1.4s infinite; }
+.guirlande i:nth-child(4n+2) { background: #fdd835; color: #fdd835; }
+.guirlande i:nth-child(4n+3) { background: #43a047; color: #43a047; }
+.guirlande i:nth-child(4n) { background: #1e88e5; color: #1e88e5; }
+@keyframes clignote { 50% { opacity: .25; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .saison-deco .g, .saison-deco .d, .guirlande i { animation: none; } }

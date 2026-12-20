@@ -147,6 +147,7 @@
 <script src="lib/jsQR.js"></script>
 <script src="firebase-config.js"></script>
 <script src="commun.js"></script>
+<script src="saisons.js"></script>
 <script>
 let carte = null;
 const $ = id => document.getElementById(id);
@@ -273,6 +274,8 @@ function afficherOptions(opt, vrac) {
   };
   $('vracZone').innerHTML = vrac.length ? `<section class="categorie" id="vrac" data-theme="vrac"><h2>🫖 Thé &amp; café en vrac</h2>
     <div class="sous">Au poids, à emporter</div>${rayon('the', '🍃 Thés')}${rayon('cafe', '☕ Cafés')}</section>` : '';
+  // Animation de saison
+  Saison.appliquer(opt);
   // Boîte à idées
   $('blocIdees').hidden = !(opt.idees.actif && window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId);
   // Wi-Fi

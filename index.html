@@ -502,6 +502,21 @@ $('btnInstaller').onclick = async () => {
   else if (estIOS) $('modalIos').classList.add('ouvert');
 };
 window.addEventListener('appinstalled', () => { $('btnInstaller').style.display = 'none'; toast('Appli installée ☕'); });
+// Compteur d'installations : numéro au hasard, rien de personnel, une fois par jour
+(async () => {
+  const cfg = window.FIREBASE_CONFIG, auj = new Date().toISOString().slice(0, 10);
+  if (!estInstallee || !cfg || !cfg.projectId || localStorage.getItem('cdc_vu') === auj) return;
+  let id = localStorage.getItem('cdc_appareil');
+  if (!id) { id = CDC.b64u(crypto.getRandomValues(new Uint8Array(9))); localStorage.setItem('cdc_appareil', id); localStorage.setItem('cdc_premier', new Date().toISOString()); }
+  const os = /android/i.test(navigator.userAgent) ? 'android' : estIOS ? 'ios' : 'autre';
+  const corps = {fields: {premier: {timestampValue: localStorage.getItem('cdc_premier') || new Date().toISOString()},
+    dernier: {timestampValue: new Date().toISOString()}, os: {stringValue: os}}};
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/appareils/${id}`,
+      {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
+    if (r.ok) localStorage.setItem('cdc_vu', auj);
+  } catch (e) {}
+})();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
   // Nouvelle version de l'appli installée : on recharge une fois

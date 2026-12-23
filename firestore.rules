@@ -60,6 +60,16 @@ service cloud.firestore {
       allow update: if equipe() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lu', 'mailing']);
     }
 
+    // Compteur d'installations (numéro au hasard par téléphone, rien de personnel)
+    match /appareils/{id} {
+      allow create, update: if id.size() <= 16
+                            && request.resource.data.keys().hasOnly(['premier', 'dernier', 'os'])
+                            && request.resource.data.premier is timestamp && request.resource.data.dernier is timestamp
+                            && request.resource.data.os in ['android', 'ios', 'autre'];
+      allow read: if equipe();
+      allow delete: if admin();
+    }
+
     match /roles/{uid} {
       allow read: if connecte() && (request.auth.uid == uid || admin());
       // 1er administrateur : une seule fois, à la première installation

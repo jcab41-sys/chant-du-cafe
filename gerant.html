@@ -285,6 +285,9 @@
     <div class="qrzone" id="qrAppli"></div>
     <p class="note" id="urlAppli"></p>
   </div>
+  <div class="bloc" style="text-align:center"><h2>📲 Appli installée</h2>
+    <div id="statsAppli"><p class="note">Chargement…</p></div>
+    <p class="note">Compté quand l'appli est ouverte depuis l'icône de l'écran d'accueil (depuis le 23/12/2026).</p></div>
   <div class="bloc" style="text-align:center"><h2>🌐 Site internet</h2>
     <p style="margin:0">Mêmes infos que l'appli, mises à jour en même temps :</p>
     <p><a id="urlSite" target="_blank" rel="noopener"></a></p></div>
@@ -412,6 +415,7 @@ async function demarrer(u) {
   initFid();
   chargerRecompenses();
   chargerIdees();
+  chargerStats();
   if (estAdmin) chargerEquipe();
 }
 
@@ -811,6 +815,18 @@ $('btnOptions').onclick = async () => {
   $('btnOptions').disabled = false;
 };
 
+// ================= Nombre d'installations =================
+async function chargerStats() {
+  try {
+    const l = (await F.getDocs(F.collection(db, 'appareils'))).docs.map(d => d.data());
+    const il30 = Date.now() - 30 * 864e5, n = k => l.filter(x => x.os === k).length;
+    const actifs = l.filter(x => x.dernier && x.dernier.toDate() >= il30).length;
+    $('statsAppli').innerHTML = `<p style="font-size:2.2rem;margin:4px 0;color:var(--brun)"><b>${l.length}</b></p>
+      <p style="margin:0">téléphone${l.length > 1 ? 's' : ''} avec l'appli installée</p>
+      <p class="note">${actifs} actif${actifs > 1 ? 's' : ''} ces 30 derniers jours · 🤖 Android ${n('android')} · 🍏 iPhone ${n('ios')}</p>`;
+  } catch (e) { $('statsAppli').innerHTML = `<p class="note ko">${CDC.esc(messageErreur(e))}</p>`; }
+}
+
 // ================= Boîte à idées + mailing (toute l'équipe) =================
 let idees = [];
 $('filtreCat').innerHTML += Object.entries(CDC.CATEGORIES_IDEES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
@@ -967,6 +983,7 @@ const AIDE = [
   ['🧾 Suivi', 'Lire les idées des clients', `Onglet <b>💡 Idées</b> : le chiffre rouge = idées non lues. Touche <b>✔ Marquer comme lu</b> quand c'est vu. Filtre par catégorie (appli, café, service, carte).`],
   ['🧾 Suivi', 'Envoyer un mailing aux clients', `Onglet <b>💡 Idées</b> → <b>📧 Liste de mailing</b> → <b>📋 Copier toutes les adresses</b>, puis colle-les dans le champ <b>Cci</b> de ton e-mail (pas « À »). Seuls les clients qui ont coché la case d'accord sont dans la liste. Si un client ne veut plus rien recevoir : <b>Retirer du mailing</b> sous son idée.`],
   ['🧾 Suivi', 'Voir les récompenses offertes', `Onglet <b>🧾 Récompenses</b> : date, carte, nom et e-mail du client. Filtre « Ce mois-ci » et <b>⬇️ Exporter</b> pour ouvrir la liste dans Excel ou LibreOffice (comptabilité).`],
+  ['🧾 Suivi', 'Combien de clients ont installé l\'appli ?', `Onglet <b>🔳 QR</b> → <b>📲 Appli installée</b> : nombre de téléphones, actifs ces 30 jours, Android / iPhone. Aucun nom n'est enregistré : juste un numéro au hasard par téléphone.`],
   ['🧾 Suivi', 'Imprimer le QR code de l\'appli', `Onglet <b>🔳 QR</b> → <b>🖨️ Imprimer</b>. Ce QR ouvre la carte et permet d'installer l'appli.`],
   ['🧾 Suivi', 'Un client ne voit pas mes changements', `Ils sont en ligne tout de suite. Le client peut fermer complètement l'appli et la rouvrir.`],
   ['👤 Mon compte', 'Changer mon mot de passe', `Onglet <b>👤 Mon compte</b> → mot de passe actuel + nouveau (8 caractères minimum) → <b>Changer</b>.`],

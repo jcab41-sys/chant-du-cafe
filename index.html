@@ -261,19 +261,19 @@ function afficherOptions(opt, vrac) {
   // Plat / boisson du jour
   const p = opt.platDuJour;
   $('platDuJour').innerHTML = p.actif && p.titre ? `<div class="bloc plat">
-      ${p.photo ? `<img src="${p.photo}" alt="">` : ''}
+      ${p.photo ? `<img src="${CDC.esc(p.photo)}" alt="">` : ''}
       <div><div class="etiquette">⭐ Aujourd'hui</div><h2>${CDC.esc(p.titre)}</h2>
       ${p.description ? `<p>${CDC.esc(p.description)}</p>` : ''}${Number(p.prix) > 0 ? `<b>${CDC.prix(p.prix)}</b>` : ''}</div></div>` : '';
   // Rayon vrac
   const poids = g => g >= 1000 ? (g / 1000).toString().replace('.', ',') + ' kg' : g + ' g';
   const choixPrix = (v, i) => v.mode === 'formats'
-    ? `<div class="formats">${(v.formats || []).map((f, j) => `<button class="format${j === 0 ? ' actif' : ''}" data-v="${i}" data-prix="${f.prix}">${poids(f.g)}<b>${CDC.prix(f.prix)}</b></button>`).join('')}</div>`
-    : `<div class="curseur"><input type="range" min="10" max="1000" step="10" value="100" data-v="${i}" data-p100="${v.prix100 || 0}">
+    ? `<div class="formats">${(v.formats || []).map((f, j) => `<button class="format${j === 0 ? ' actif' : ''}" data-v="${i}" data-prix="${Number(f.prix)}">${poids(Number(f.g))}<b>${CDC.prix(f.prix)}</b></button>`).join('')}</div>`
+    : `<div class="curseur"><input type="range" min="10" max="1000" step="10" value="100" data-v="${i}" data-p100="${Number(v.prix100) || 0}">
        <div class="poids-prix" id="pp${i}">100 g → <b>${CDC.prix(v.prix100 || 0)}</b></div></div>`;
   const rayon = (type, titre) => {
     const l = vrac.map((v, i) => [v, i]).filter(([v]) => v.type === type); if (!l.length) return '';
     return `<h3 class="vrac-titre">${titre}</h3>` + l.map(([v, i]) => `<div class="vrac">
-      ${v.photo ? `<img src="${v.photo}" alt="" loading="lazy">` : '<div class="vrac-vide">🫖</div>'}
+      ${v.photo ? `<img src="${CDC.esc(v.photo)}" alt="" loading="lazy">` : '<div class="vrac-vide">🫖</div>'}
       <div class="vrac-txt"><b>${CDC.esc(v.nom)}</b>${v.description ? `<span class="desc">${CDC.esc(v.description)}</span>` : ''}
         ${v.mode === 'formats' ? '' : `<span class="desc">${CDC.prix(v.prix100 || 0)} les 100 g</span>`}${choixPrix(v, i)}</div></div>`).join('');
   };
@@ -379,7 +379,7 @@ function afficherAnniv() {
   const an = fenetreAnniv(a, o.jours), deja = localStorage.getItem('cdc_anniv_utilise') === String(an);
   $('blocAnniv').innerHTML = `<div class="bloc"><h2>🎂 Mon anniversaire</h2>` + (an && !deja
     ? `<p style="margin:0"><b>Joyeux anniversaire !</b> Ton cadeau : <b>${CDC.esc(o.cadeau)}</b>.</p><button class="btn or" data-recompense="A">🎁 Utiliser mon cadeau</button>`
-    : `<p style="margin:0">Le ${a.jour} ${mois[a.mois - 1]} : ${CDC.esc(o.cadeau)} ${an && deja ? '(déjà utilisé cette année 😊)' : `pendant ${o.jours} jour${o.jours > 1 ? 's' : ''}`}.</p>`) + '</div>';
+    : `<p style="margin:0">Le ${a.jour} ${mois[a.mois - 1]} : ${CDC.esc(o.cadeau)} ${an && deja ? '(déjà utilisé cette année 😊)' : `pendant ${Number(o.jours)} jour${o.jours > 1 ? 's' : ''}`}.</p>`) + '</div>';
 }
 
 // ---------- Fidélité : 2 cartes gardées sur le téléphone ----------

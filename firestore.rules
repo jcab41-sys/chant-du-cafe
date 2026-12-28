@@ -10,7 +10,7 @@ service cloud.firestore {
 
     // carte, infosModo, options, tables : toute l'équipe ; infos, fidelite, cleFidelite : administrateur seulement
     match /site/{d} {
-      allow read: if d != 'cleFidelite' || equipe();
+      allow read: if !(d in ['cleFidelite', 'init', 'tables']) || equipe();
       allow create, update: if (d in ['carte', 'infosModo', 'options', 'tables'] && equipe())
                             || (d in ['infos', 'fidelite', 'cleFidelite'] && admin())
                             || (d == 'init' && connecte() && !initFaite()
@@ -45,7 +45,7 @@ service cloud.firestore {
                     && request.resource.data.email is string && request.resource.data.email.size() <= 120
                     && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
                     && request.resource.data.carte in ['C', 'S', 'A']
-                    && request.resource.data.code == code && code.size() <= 16
+                    && request.resource.data.code == code && code.matches('^[A-Za-z0-9_-]{1,16}$')
                     && request.resource.data.date is timestamp
                     && (!('recompense' in request.resource.data) || (request.resource.data.recompense is string && request.resource.data.recompense.size() <= 120));
       allow read: if equipe();
@@ -54,7 +54,7 @@ service cloud.firestore {
 
     // Boîte à idées : le client envoie (nom, e-mail, idée, accord mailing), seule l'équipe lit
     match /idees/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['nom', 'email', 'categorie', 'texte', 'mailing', 'date'])
+      allow create: if id.matches('^[A-Za-z0-9]{1,40}$') && request.resource.data.keys().hasOnly(['nom', 'email', 'categorie', 'texte', 'mailing', 'date'])
                     && request.resource.data.keys().hasAll(['nom', 'email', 'categorie', 'texte', 'mailing', 'date'])
                     && request.resource.data.nom is string && request.resource.data.nom.size() >= 2 && request.resource.data.nom.size() <= 80
                     && request.resource.data.email is string && request.resource.data.email.size() <= 120
@@ -69,7 +69,7 @@ service cloud.firestore {
 
     // Compteur d'installations (numéro au hasard par téléphone, rien de personnel)
     match /appareils/{id} {
-      allow create, update: if id.size() <= 16
+      allow create, update: if id.matches('^[A-Za-z0-9_-]{1,16}$')
                             && request.resource.data.keys().hasOnly(['premier', 'dernier', 'os'])
                             && request.resource.data.premier is timestamp && request.resource.data.dernier is timestamp
                             && request.resource.data.os in ['android', 'ios', 'autre'];

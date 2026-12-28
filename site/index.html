@@ -242,7 +242,7 @@ function afficher(c) {
   // Plat du jour
   const p = opt.platDuJour;
   $('blocPlat').hidden = !(p.actif && p.titre);
-  if (!$('blocPlat').hidden) $('plat').innerHTML = `<div class="plat">${p.photo ? `<img src="${p.photo}" alt="">` : ''}
+  if (!$('blocPlat').hidden) $('plat').innerHTML = `<div class="plat">${p.photo ? `<img src="${E(p.photo)}" alt="">` : ''}
     <div><span class="etiq">⭐ Aujourd'hui</span><h3>${E(p.titre)}</h3>${p.description ? `<p>${E(p.description)}</p>` : ''}${Number(p.prix) > 0 ? `<b>${CDC.prix(p.prix)}</b>` : ''}</div></div>`;
 
   // Présentation
@@ -263,12 +263,12 @@ function afficher(c) {
   const vrac = opt.vrac.actif ? (c.vrac || []) : [];
   $('vrac').hidden = $('lienVrac').hidden = !vrac.length;
   const tarifs = v => v.mode === 'formats'
-    ? (v.formats || []).map(f => `<span>${poids(f.g)} · <b>${CDC.prix(f.prix)}</b></span>`).join('')
+    ? (v.formats || []).map(f => `<span>${poids(Number(f.g))} · <b>${CDC.prix(f.prix)}</b></span>`).join('')
     : `<span><b>${CDC.prix(v.prix100 || 0)}</b> les 100 g</span><span>au poids, de 10 g à 1 kg</span>`;
   const groupe = (type, titre) => {
     const l = vrac.filter(v => v.type === type); if (!l.length) return '';
     return `<h3 class="vrac-type">${titre}</h3><div class="vrac-grille">${l.map(v => `<div class="produit">
-      ${v.photo ? `<img src="${v.photo}" alt="" loading="lazy">` : '<div class="vide">🫖</div>'}
+      ${v.photo ? `<img src="${E(v.photo)}" alt="" loading="lazy">` : '<div class="vide">🫖</div>'}
       <div class="corps"><h4>${E(v.nom)}</h4>${v.description ? `<p>${E(v.description)}</p>` : ''}<div class="tarifs">${tarifs(v)}</div></div></div>`).join('')}</div>`;
   };
   $('vracContenu').innerHTML = groupe('the', '🍃 Thés') + groupe('cafe', '☕ Cafés');

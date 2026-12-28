@@ -695,7 +695,7 @@ $('editeur').addEventListener('click', e => {
 // ---- Photos (enregistrées dans Firestore, réduites) ----
 function dessinerPhotos() {
   $('photos').innerHTML = edit.photos.map((p, k) => `
-    <div class="ph"><img src="${p.data}" alt="">
+    <div class="ph"><img src="${CDC.esc(p.data)}" alt="">
       <input value="${CDC.esc(p.legende || '')}" data-ph="${k}" placeholder="Légende">
       <button class="mini rouge" data-phs="${k}">✕</button></div>`).join('') || '<p class="note">Aucune photo pour l\'instant.</p>';
 }
@@ -780,7 +780,7 @@ function corpsOption(k) {
     case 'message': return champ(k, 'titre', 'Titre', 'text', 'placeholder="ex : Nouvelle gaufre !"') + champ(k, 'texte', 'Message', 'textarea');
     case 'platDuJour': return champ(k, 'titre', 'Nom', 'text', 'placeholder="ex : Gaufre saumon"') + champ(k, 'description', 'Description') +
       champ(k, 'prix', 'Prix (€, 0 = pas de prix)', 'text', 'inputmode="decimal"') +
-      `<label>Photo</label>${o.photo ? `<img src="${o.photo}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;display:block">` : ''}
+      `<label>Photo</label>${o.photo ? `<img src="${CDC.esc(o.photo)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;display:block">` : ''}
        <button class="mini" data-photo="plat">📷 ${o.photo ? 'Changer' : 'Ajouter'} la photo</button> ${o.photo ? '<button class="mini rouge" data-sansphoto="plat">Retirer</button>' : ''}`;
     case 'anniversaire': return champ(k, 'cadeau', 'Cadeau offert') + champ(k, 'jours', 'Valable combien de jours (à partir du jour J)', 'number', 'min="1" max="31"');
     case 'animation': return `<label>Quelle animation ?</label><div class="icones" style="gap:8px">${Object.entries(SAISONS).map(([k, v]) =>
@@ -799,11 +799,11 @@ function corpsOption(k) {
           <option value="formats" ${v.mode === 'formats' ? 'selected' : ''}>Prix par format (ex : 250 g = 14 €)</option></select>
         ${v.mode === 'formats'
           ? (v.formats || []).map((f, j) => `<div class="ligne" style="margin-top:6px;grid-template-columns:1fr 1fr auto">
-              <input data-vi="${i}" data-fj="${j}" data-fch="g" value="${f.g || ''}" inputmode="numeric" placeholder="Grammes">
+              <input data-vi="${i}" data-fj="${j}" data-fch="g" value="${Number(f.g) || ''}" inputmode="numeric" placeholder="Grammes">
               <input data-vi="${i}" data-fj="${j}" data-fch="prix" value="${f.prix ? Number(f.prix).toFixed(2) : ''}" inputmode="decimal" placeholder="Prix €">
               <button class="mini rouge" data-fsuppr="${i}:${j}">✕</button></div>`).join('') + `<button class="mini" style="margin-top:6px" data-fajout="${i}">➕ Ajouter un format</button>`
           : `<input data-vi="${i}" data-vch="prix100" value="${Number(v.prix100 || 0).toFixed(2)}" inputmode="decimal" placeholder="Prix pour 100 g (€)" style="margin-top:6px">`}
-        <div style="display:flex;gap:6px;align-items:center;margin-top:6px">${v.photo ? `<img src="${v.photo}">` : ''}
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px">${v.photo ? `<img src="${CDC.esc(v.photo)}">` : ''}
           <button class="mini" data-photo="v${i}">📷 Photo</button>
           <button class="mini" data-vmonte="${i}">↑</button>
           <button class="mini rouge" data-vsuppr="${i}">Supprimer</button></div></div>`).join('') +
@@ -925,9 +925,9 @@ function afficherIdees() {
       <p style="margin:6px 0;white-space:pre-line">${CDC.esc(i.texte)}</p>
       <small>${CDC.esc(i.nom)} · <a href="mailto:${CDC.esc(i.email)}">${CDC.esc(i.email)}</a> · ${i.date.toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'})}${i.mailing ? ' · 📧 mailing' : ''}</small>
       <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-        ${i.lu ? '' : `<button class="mini" data-lu="${i.id}">✔ Marquer comme lu</button>`}
-        ${i.mailing ? `<button class="mini" data-sansmail="${i.id}">Retirer du mailing</button>` : ''}
-        <button class="mini rouge" data-suppr-idee="${i.id}">Supprimer</button></div></div>`).join('') || '<p class="note">Aucune idée pour l\'instant.</p>';
+        ${i.lu ? '' : `<button class="mini" data-lu="${CDC.esc(i.id)}">✔ Marquer comme lu</button>`}
+        ${i.mailing ? `<button class="mini" data-sansmail="${CDC.esc(i.id)}">Retirer du mailing</button>` : ''}
+        <button class="mini rouge" data-suppr-idee="${CDC.esc(i.id)}">Supprimer</button></div></div>`).join('') || '<p class="note">Aucune idée pour l\'instant.</p>';
   const m = listeMailing();
   $('infoMailing').innerHTML = `<b>${m.length}</b> adresse${m.length > 1 ? 's' : ''} dans la liste.`;
 }
@@ -952,7 +952,7 @@ $('btnCopierMails').onclick = async () => {
   try { await navigator.clipboard.writeText(t); toast('Adresses copiées : colle-les dans « Cci »'); } catch (e) { prompt('Copie ces adresses :', t); }
 };
 $('btnCsvMails').onclick = () => {
-  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const q = CDC.csv;
   const lignes = [['Nom', 'E-mail', 'Inscrit le'].map(q).join(';')].concat(listeMailing().map(m => [m.nom, m.email, m.date.toLocaleDateString('fr-FR')].map(q).join(';')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + lignes.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
@@ -984,7 +984,7 @@ $('filtreRec').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) 
   document.querySelectorAll('#filtreRec button').forEach(x => x.classList.toggle('actif', x === b)); afficherRecompenses(); };
 $('btnRecharger').onclick = chargerRecompenses;
 $('btnCsv').onclick = () => {
-  const R = CDC.cartesFid(fid), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const R = CDC.cartesFid(fid), q = CDC.csv;
   const lignes = [['Date', 'Heure', 'Carte', 'Récompense', 'Nom', 'E-mail'].map(q).join(';')]
     .concat(recFiltrees().map(r => [r.date.toLocaleDateString('fr-FR'), r.date.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}),
       r.carte === 'A' ? 'Anniversaire' : (R[r.carte]?.nom || r.carte), r.recompense, r.nom, r.email].map(q).join(';')));

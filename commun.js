@@ -7,6 +7,9 @@ const CDC = {
     return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   },
 
+  // Cellule CSV ; l'apostrophe empêche Excel d'exécuter une « formule » glissée dans un nom
+  csv(v) { v = String(v ?? ''); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; },
+
   // Carte : depuis Firebase si configuré (avec copie locale pour le hors-ligne), sinon carte.json
   async chargerCarte() {
     const cfg = window.FIREBASE_CONFIG;
@@ -85,7 +88,7 @@ const CDC = {
   // ---------- Thèmes de la carte : icônes ----------
   ICONES: ['☕', '🍵', '🧊', '🥤', '🧃', '🍫', '🥛', '🍋', '🍽️', '🥪', '🥗', '🍳', '🧇', '🥞', '🍰', '🧁', '🍪', '🥐', '🍩', '🍨', '🍦', '🍓', '🍷', '🍺', '🎁', '⭐'],
   iconeTheme(c) {
-    if (c.icone) return c.icone;
+    if (c.icone) return CDC.esc(c.icone);
     const t = (c.titre || '').toLowerCase();
     return /chaud/.test(t) ? '☕' : /froid/.test(t) ? '🧊' : /gourmand/.test(t) ? '🍫' : /formule|midi|menu/.test(t) ? '🍽️'
       : /sucr|dessert|glace/.test(t) ? '🍨' : /gaufre|sal/.test(t) ? '🧇' : /crêpe|crepe/.test(t) ? '🥞' : /thé|the/.test(t) ? '🍵' : '⭐';

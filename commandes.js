@@ -21,7 +21,7 @@ const heure = ms => { const d = new Date(ms), h = d.toLocaleTimeString('fr-FR', 
   return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit'}) + ' ' + h; };
 const cle = (theme, a) => theme.titre + '|' + a.nom;
 const lignes = () => Object.entries(st.panier).filter(([, l]) => l.q > 0).map(([k, l]) => ({k, ...l}));
-const htmlLignes = ls => ls.map(l => `<li><span>${l.q} × ${esc(l.n)}</span><span>${prix(l.q * l.p)}</span></li>`).join('');
+const htmlLignes = ls => ls.map(l => `<li><span>${Number(l.q)} × ${esc(l.n)}</span><span>${prix(l.q * l.p)}</span></li>`).join('');
 const htmlTours = c => c.tours.map((t, i) => `<div class="cm-tour"><div class="cm-haut"><span>${i ? '➕ Ajout de' : 'Commande de'} ${heure(t.le)}${t.modif ? ` · ✏️ modifiée à ${heure(t.modif)}` : ''}</span>
   <button class="cm-lien" data-mod="${esc(c.id)}" data-tour="${esc(t.id)}">✏️ Modifier</button></div><ul>${htmlLignes(t.lignes)}</ul>${t.note ? `<p class="cm-mot">📝 ${esc(t.note)}</p>` : ''}</div>`).join('');
 
@@ -72,7 +72,7 @@ function rendrePanier() {
   const existe = new Set(themes.flatMap(t => t.articles.map(a => cle(t, a))));
   $('cmPanier').hidden = (!n && !st.mod) || edit;
   // un article retiré de la carte depuis : on peut encore l'enlever d'ici
-  $('cmLignes').innerHTML = ls.map(l => `<li><span>${l.q} × ${esc(l.n)}${existe.has(l.k) ? '' : ` <button class="cm-ote" data-ote="${esc(l.k)}">✕ enlever</button>`}</span><span>${prix(l.q * l.p)}</span></li>`).join('');
+  $('cmLignes').innerHTML = ls.map(l => `<li><span>${Number(l.q)} × ${esc(l.n)}${existe.has(l.k) ? '' : ` <button class="cm-ote" data-ote="${esc(l.k)}">✕ enlever</button>`}</span><span>${prix(l.q * l.p)}</span></li>`).join('');
   $('cmResume').textContent = `${st.table || st.mod ? ou() : 'Table ?'} · ${n} produit${n > 1 ? 's' : ''}`;
   $('cmTotal').textContent = prix(total(ls));
   b.disabled = occupe || !(st.mod || (st.table && n));

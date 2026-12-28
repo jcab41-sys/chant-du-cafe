@@ -369,9 +369,9 @@ function afficherAnniv() {
       <select id="annMois" class="champ">${mois.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div>
       <button class="btn clair" id="btnAnniv">Enregistrer ma date</button>
       <p class="note">Attention : la date ne pourra plus être changée ensuite.</p></div>`;
-    $('btnAnniv').onclick = () => {
+    $('btnAnniv').onclick = async () => {
       const j = +$('annJour').value, m = +$('annMois').value;
-      if (!confirm(`Ton anniversaire est bien le ${j} ${mois[m - 1]} ?`)) return;
+      if (!await CDC.demander(`Ton anniversaire est bien le ${j} ${mois[m - 1]} ?`)) return;
       localStorage.setItem('cdc_anniv', JSON.stringify({jour: j, mois: m})); afficherAnniv();
     };
     return;

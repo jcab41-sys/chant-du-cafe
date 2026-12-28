@@ -110,9 +110,9 @@ const majLieux = f => F.runTransaction(db, async tr => {
   f(ls); ecrire(tr, ref, {lieux: ls}); return ls;
 }).then(ls => { lieux = ls; });
 
-function envoyer() {
+async function envoyer() {
   const ls = lignes(), nom = ou(), note = $('cmNote').value.trim(), mod = st.mod;
-  if (mod && !ls.length && !confirm(`${nom} : enlever tous ces produits de la commande ?`)) return;
+  if (mod && !ls.length && !await CDC.demander(`${nom} : enlever tous ces produits de la commande ?`, 'Oui, enlever', {danger: true})) return;
   const L = lieuDe(lieuId), table = st.table;
   st.envoi ||= nouvelId();   // gardé si on réessaie : jamais deux fois le même envoi
   const envoi = st.envoi;
@@ -146,9 +146,9 @@ function modifier(id, tour) {
   const i = themes.findIndex(x => x.articles.some(a => cle(x, a) === t.lignes[0].k)); st.theme = i < 0 ? null : i;
   $('cmNote').value = t.note || ''; edit = false; onglet(false); rendre(); scrollTo(0, 0);
 }
-function payer(id) {
+async function payer(id) {
   const c = commandes.find(x => x.id === id); if (!c) return;
-  if (!confirm(`${nomDe(c)} : ${prix(totalCmd(c))}\n\nVoulez-vous supprimer la commande ?`)) return;
+  if (!await CDC.demander(`${nomDe(c)} : ${prix(totalCmd(c))}\n\nVoulez-vous supprimer la commande ?`, 'Oui, supprimer', {danger: true})) return;
   const vu = JSON.stringify(c.tours);
   action(async () => {
     await F.runTransaction(db, async tr => {
@@ -163,7 +163,7 @@ function payer(id) {
 // ---------- Actions ----------
 function brancher() {
   $('cmOngPrise').onclick = () => onglet(false); $('cmOngCaisse').onclick = () => onglet(true);
-  $('cmOu').onclick = e => {
+  $('cmOu').onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.form) return; const d = b.dataset, L = lieuDe(lieuId);
     if (d.mod) return modifier(d.mod, d.tour);
     if ('an' in d) vider();
@@ -174,7 +174,7 @@ function brancher() {
     else if (d.x) { if (enCours(d.x)) return toast('Cette table a une commande en cours');
       return action(() => majLieux(ls => { const l = ls.find(x => x.id === L.id); if (l) l.tables = l.tables.filter(t => t !== d.x); })); }
     else if ('sl' in d) { if (L.tables.some(enCours)) return toast('Cet endroit a une commande en cours');
-      if (!confirm(`Supprimer l'endroit « ${L.nom} » et ses ${L.tables.length} tables ?`)) return;
+      if (!await CDC.demander(`Supprimer l'endroit « ${L.nom} » et ses ${L.tables.length} tables ?`, 'Oui, supprimer', {danger: true})) return;
       return action(async () => { await majLieux(ls => { const i = ls.findIndex(x => x.id === L.id); if (i >= 0) ls.splice(i, 1); }); lieuId = lieux[0]?.id; }); }
     rendre();
   };

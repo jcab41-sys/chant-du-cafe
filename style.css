@@ -148,3 +148,12 @@ a { color: var(--caramel); }
 .guirlande i:nth-child(4n) { background: #1e88e5; color: #1e88e5; }
 @keyframes clignote { 50% { opacity: .25; box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .saison-deco .g, .saison-deco .d, .guirlande i { animation: none; } }
+
+/* Fenêtre de question */
+.question { border: 0; border-radius: 18px; padding: 22px; width: min(380px, calc(100vw - 32px)); background: #fff; color: var(--texte); text-align: center; }
+.question::backdrop { background: rgba(0,0,0,.55); }
+.question p { font-size: 1.12rem; margin: 0 0 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.question input { width: 100%; font: inherit; font-size: 16px; padding: 12px; margin-bottom: 16px; border: 1px solid var(--creme2); border-radius: 10px; }
+.question div { display: flex; gap: 10px; }
+.question button { flex: 1; min-height: 52px; border: 0; border-radius: 12px; font-weight: 700; background: var(--creme); color: var(--brun); }
+.question .oui { background: var(--brun); color: #fff; } .question .oui.danger { background: #c53b3b; }

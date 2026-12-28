@@ -527,7 +527,7 @@ async function initFid() {
   rafraichirQR();
 }
 async function creerCle(remplacer) {
-  if (remplacer && !confirm('Remplacer la clé ? Les QR codes déjà affichés ne marcheront plus. Les tampons des clients sont conservés.')) return;
+  if (remplacer && !await CDC.demander('Remplacer la clé ? Les QR codes déjà affichés ne marcheront plus. Les tampons des clients sont conservés.', 'Oui, remplacer', {danger: true})) return;
   try {
     const paire = await crypto.subtle.generateKey(CDC.ALGO, true, ['sign', 'verify']);
     const priv = await crypto.subtle.exportKey('jwk', paire.privateKey);
@@ -668,7 +668,7 @@ $('editeur').addEventListener('input', e => {
   marquer();
 });
 const echanger = (t, i, j) => { if (j < 0 || j >= t.length) return; [t[i], t[j]] = [t[j], t[i]]; };
-$('editeur').addEventListener('click', e => {
+$('editeur').addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const ci = +b.dataset.c, ai = +b.dataset.a, cats = edit.categories, arts = cats[ci] ? (cats[ci].articles = cats[ci].articles || []) : [];
   const enHaut = () => $('editeur').scrollIntoView({behavior: 'smooth'});
@@ -676,17 +676,17 @@ $('editeur').addEventListener('click', e => {
     case 'ouvrir': themeOuvert = ci; dessinerEditeur(); enHaut(); return;
     case 'retour': themeOuvert = null; dessinerEditeur(); enHaut(); return;
     case 'nouveauTheme': {
-      const nom = (prompt('Nom du nouveau thème (ex : Crêpes) :') || '').trim(); if (!nom) return;
+      const nom = (await CDC.demander('Nom du nouveau thème (ex : Crêpes)', 'Créer', {champ: ''}) || '').trim(); if (!nom) return;
       cats.push({titre: nom, articles: []}); themeOuvert = cats.length - 1;
       cats[themeOuvert].icone = CDC.iconeTheme(cats[themeOuvert]); break;
     }
     case 'icone': cats[ci].icone = b.dataset.ic; break;
     case 'catHaut': if (ci > 0) { echanger(cats, ci, ci - 1); themeOuvert = ci - 1; } break;
     case 'catBas': if (ci < cats.length - 1) { echanger(cats, ci, ci + 1); themeOuvert = ci + 1; } break;
-    case 'catSuppr': if (!confirm(`Supprimer le thème « ${cats[ci].titre} » et tous ses articles ?`)) return; cats.splice(ci, 1); themeOuvert = null; break;
+    case 'catSuppr': if (!await CDC.demander(`Supprimer le thème « ${cats[ci].titre} » et tous ses articles ?`, 'Oui, supprimer', {danger: true})) return; cats.splice(ci, 1); themeOuvert = null; break;
     case 'artHaut': echanger(arts, ai, ai - 1); break;
     case 'artBas': echanger(arts, ai, ai + 1); break;
-    case 'artSuppr': if (!confirm(`Supprimer « ${arts[ai].nom} » ?`)) return; arts.splice(ai, 1); break;
+    case 'artSuppr': if (!await CDC.demander(`Supprimer « ${arts[ai].nom} » ?`, 'Oui, supprimer', {danger: true})) return; arts.splice(ai, 1); break;
     case 'artAjout': arts.push({nom: '', prix: 0}); break;
   }
   marquer(); dessinerEditeur();
@@ -701,7 +701,7 @@ function dessinerPhotos() {
 }
 $('photos').addEventListener('input', e => { const k = e.target.dataset.ph; if (k !== undefined) { edit.photos[k].legende = e.target.value.trim(); photosModif.add(edit.photos[k].id); marquer(); } });
 $('photos').addEventListener('click', async e => {
-  const k = e.target.dataset.phs; if (k === undefined || !confirm('Retirer cette photo ?')) return;
+  const k = e.target.dataset.phs; if (k === undefined || !await CDC.demander('Retirer cette photo ?', 'Oui, retirer', {danger: true})) return;
   try { await F.deleteDoc(F.doc(db, 'photos', edit.photos[k].id)); edit.photos.splice(k, 1); dessinerPhotos(); toast('Photo retirée'); }
   catch (err) { toast(messageErreur(err), 5000); }
 });
@@ -846,7 +846,7 @@ $('listeOptions').addEventListener('input', e => {
     vracListe[el.dataset.vi].modifie = true; marquerOpt();
   }
 });
-$('listeOptions').addEventListener('click', e => {
+$('listeOptions').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.photo) { photoCible = d.photo; $('fichierOpt').click(); return; }
   if (d.apercu) { Saison.demarrer(optionsCafe.animation.theme); setTimeout(() => Saison.arreter(), 5000); return; }
@@ -855,7 +855,7 @@ $('listeOptions').addEventListener('click', e => {
   else if (d.fajout !== undefined) { const v = vracListe[+d.fajout]; (v.formats = v.formats || []).push({g: 0, prix: 0}); v.modifie = true; }
   else if (d.fsuppr !== undefined) { const [i, j] = d.fsuppr.split(':').map(Number); vracListe[i].formats.splice(j, 1); vracListe[i].modifie = true; }
   else if (d.vajout !== undefined) vracListe.push({id: 'v' + Date.now(), type: 'the', nom: '', description: '', prix100: 0, photo: '', ordre: Date.now(), modifie: true});
-  else if (d.vsuppr !== undefined) { if (!confirm('Supprimer ce produit ?')) return; const [v] = vracListe.splice(+d.vsuppr, 1); vracSupprimes.push(v.id); }
+  else if (d.vsuppr !== undefined) { if (!await CDC.demander('Supprimer ce produit ?', 'Oui, supprimer', {danger: true})) return; const [v] = vracListe.splice(+d.vsuppr, 1); vracSupprimes.push(v.id); }
   else if (d.vmonte !== undefined) { const i = +d.vmonte; if (i > 0) { [vracListe[i - 1], vracListe[i]] = [vracListe[i], vracListe[i - 1]]; vracListe.forEach((v, j) => { v.ordre = j; v.modifie = true; }); } }
   else return;
   marquerOpt(); dessinerOptions();
@@ -939,9 +939,9 @@ $('listeIdees').addEventListener('click', async e => {
     if (d.lu) await F.updateDoc(F.doc(db, 'idees', d.lu), {lu: true});
     else if (d.sansmail) {
       const email = idees.find(i => i.id === d.sansmail).email.toLowerCase();
-      if (!confirm(`Retirer ${email} de la liste de mailing ?`)) return;
+      if (!await CDC.demander(`Retirer ${email} de la liste de mailing ?`, 'Oui, retirer', {danger: true})) return;
       for (const i of idees.filter(x => x.mailing && x.email.toLowerCase() === email)) await F.updateDoc(F.doc(db, 'idees', i.id), {mailing: false});
-    } else if (d.supprIdee) { if (!confirm('Supprimer cette idée ?')) return; await F.deleteDoc(F.doc(db, 'idees', d.supprIdee)); }
+    } else if (d.supprIdee) { if (!await CDC.demander('Supprimer cette idée ?', 'Oui, supprimer', {danger: true})) return; await F.deleteDoc(F.doc(db, 'idees', d.supprIdee)); }
     else return;
     chargerIdees();
   } catch (err) { toast(messageErreur(err), 5000); }
@@ -949,7 +949,7 @@ $('listeIdees').addEventListener('click', async e => {
 $('btnCopierMails').onclick = async () => {
   const t = listeMailing().map(m => m.email).join(', ');
   if (!t) { toast('La liste est vide'); return; }
-  try { await navigator.clipboard.writeText(t); toast('Adresses copiées : colle-les dans « Cci »'); } catch (e) { prompt('Copie ces adresses :', t); }
+  try { await navigator.clipboard.writeText(t); toast('Adresses copiées : colle-les dans « Cci »'); } catch (e) { CDC.demander('Copie ces adresses', 'Fermer', {champ: t}); }
 };
 $('btnCsvMails').onclick = () => {
   const q = CDC.csv;
@@ -1009,7 +1009,7 @@ $('membres').addEventListener('click', async e => {
   const uidR = e.target.dataset.role, uidX = e.target.dataset.retirer;
   try {
     if (uidR) { const m = liste.find(x => x.uid === uidR); await F.updateDoc(F.doc(db, 'roles', uidR), {role: m.role === 'admin' ? 'moderateur' : 'admin'}); }
-    else if (uidX) { const m = liste.find(x => x.uid === uidX); if (!confirm(`Retirer l'accès de ${m.nom || m.email} ?`)) return; await F.deleteDoc(F.doc(db, 'roles', uidX)); }
+    else if (uidX) { const m = liste.find(x => x.uid === uidX); if (!await CDC.demander(`Retirer l'accès de ${m.nom || m.email} ?`, 'Oui, retirer', {danger: true})) return; await F.deleteDoc(F.doc(db, 'roles', uidX)); }
     else return;
     chargerEquipe(); toast('Équipe mise à jour');
   } catch (err) { toast(messageErreur(err), 5000); }
@@ -1041,7 +1041,7 @@ const AIDE = [
   ['☕ Au comptoir : fidélité', 'Le client n\'arrive pas à scanner', `<ul><li>Monte la <b>luminosité</b> de ton écran au maximum.</li><li>Le client tient son téléphone à 20-30 cm.</li><li>« Code expiré » : attends le nouveau code (il change toutes les 20 s).</li><li>Bouton gris chez le client : il ferme complètement l'appli et la rouvre.</li></ul>`],
   ['📝 Les commandes', 'Prendre une commande', `Onglet <b>📝 Commandes</b> → touche l'endroit, puis la table → choisis un thème → <b>+</b> et <b>−</b> pour les quantités (toucher le nom en ajoute 1) → une note si besoin → <b>✅ Envoyer la commande</b>.`],
   ['📝 Les commandes', 'Modifier une commande, ou les clients recommandent', `Touche la même table (elle est soulignée). Pour corriger : <b>✏️ Modifier</b>. S'ils recommandent : choisis les produits, puis <b>➕ Ajouter à la commande</b>. Tout reste sur une seule commande.`],
-  ['📝 Les commandes', 'La caisse sur un autre ordinateur', `Ouvre l'espace gérant sur cet ordinateur, onglet <b>📝 Commandes</b> → <b>💶 Caisse</b>. Les commandes arrivent toutes seules, avec un petit son (touche la page une fois pour l'autoriser). Quand la table a payé : <b>✔ Table payée</b> → « Voulez-vous supprimer la commande ? » → OK. Après, la commande est effacée pour de bon.`],
+  ['📝 Les commandes', 'La caisse sur un autre ordinateur', `Ouvre l'espace gérant sur cet ordinateur, onglet <b>📝 Commandes</b> → <b>💶 Caisse</b>. Les commandes arrivent toutes seules, avec un petit son (touche la page une fois pour l'autoriser). Quand la table a payé : <b>✔ Table payée</b> → « Voulez-vous supprimer la commande ? » → Oui, supprimer. Après, la commande est effacée pour de bon.`],
   ['📝 Les commandes', 'Ajouter, enlever ou renommer tables et endroits', `Onglet <b>📝 Commandes</b> → <b>⚙️ Modifier endroits et tables</b>. C'est le même réglage pour toute l'équipe.`],
   ['✏️ La carte et les infos', 'Changer un prix, ajouter ou retirer un article', `Onglet <b>✏️ Carte</b> → section « La carte » → touche le <b>thème</b> (ex : ☕ Boissons chaudes). Modifie, puis touche <b>📤 Publier les changements</b> en bas. C'est visible tout de suite chez les clients.`],
   ['✏️ La carte et les infos', 'Créer un nouveau thème (ex : crêpes)', `Onglet <b>✏️ Carte</b> → « La carte » → tuile <b>➕ Nouveau thème</b> → écris le nom → choisis l'icône (ex : 🥞) → <b>➕ Ajouter un article</b> pour chaque sorte, avec son prix → <b>📤 Publier</b>. « ◀ Avancer » / « Reculer ▶ » change sa place dans la liste.`],

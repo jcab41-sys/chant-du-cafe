@@ -10,6 +10,18 @@ const CDC = {
   // Cellule CSV ; l'apostrophe empêche Excel d'exécuter une « formule » glissée dans un nom
   csv(v) { v = String(v ?? ''); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; },
 
+  // Fenêtre de question aux couleurs du café (celle du navigateur affiche l'adresse du site).
+  // Renvoie true / false, ou avec « champ » le texte écrit (null si annulé).
+  demander(question, oui = 'Oui', {champ, danger} = {}) {
+    if (document.querySelector('dialog.question')) return Promise.resolve(champ === undefined ? false : null);
+    const d = document.createElement('dialog'); d.className = 'question';
+    d.innerHTML = `<form method="dialog"><p>${CDC.esc(question)}</p>${champ === undefined ? '' : `<input value="${CDC.esc(champ)}" aria-label="${CDC.esc(question)}">`}
+      <div><button type="button" class="non">${champ === undefined ? 'Non' : 'Annuler'}</button><button value="oui" class="oui${danger ? ' danger' : ''}">${CDC.esc(oui)}</button></div></form>`;
+    document.body.appendChild(d); d.querySelector('.non').onclick = () => d.close('');
+    d.showModal(); (d.querySelector('input') || d.querySelector('.non')).focus();
+    return new Promise(ok => d.addEventListener('close', () => { const r = d.returnValue === 'oui', v = d.querySelector('input')?.value; d.remove(); ok(champ === undefined ? r : r ? v : null); }));
+  },
+
   // Carte : depuis Firebase si configuré (avec copie locale pour le hors-ligne), sinon carte.json
   async chargerCarte() {
     const cfg = window.FIREBASE_CONFIG;

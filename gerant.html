@@ -32,6 +32,7 @@
   .art .desc { grid-column: 1 / -1; }
   .art .outils { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; font-size: .85rem; }
   .mini { border: 1px solid var(--creme2); background: #fff; border-radius: 8px; padding: 5px 9px; color: var(--brun); }
+  @media (max-width: 340px) { .mini { padding: 5px 6px; } }
   .mini.rouge { color: #a33; }
   .outils label { display: flex; gap: 5px; align-items: center; margin: 0 auto 0 0; color: var(--texte); }
   .outils input[type=checkbox] { width: auto; }
@@ -50,8 +51,10 @@
   .choix button { border: 2px solid var(--creme2); background: #fff; border-radius: 12px; padding: 12px 6px; font-weight: 600; color: var(--brun); }
   .choix button.actif.C { background: var(--brun); border-color: var(--brun); color: #fff; }
   .choix button.actif.S { background: #4f7a3a; border-color: #4f7a3a; color: #fff; }
-  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; margin-bottom: 8px; }
-  .modes button { border: 1px solid var(--creme2); background: #fff; border-radius: 10px; padding: 9px 4px; font-size: .85rem; color: var(--brun); }
+  .qrzone canvas { max-width: 100%; height: auto !important; }
+  .modes { display: flex; gap: 6px; margin-bottom: 8px; }
+  .modes:has(#modeAnniv:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; }   /* 4 boutons : 2 par ligne */
+  .modes button { flex: 1 1 auto; min-height: 44px; border: 1px solid var(--creme2); background: #fff; border-radius: 10px; padding: 9px 4px; font-size: .85rem; color: var(--brun); }
   .modes button.actif { background: var(--caramel); border-color: var(--caramel); color: #fff; }
   #fidAvecCle.carteS { border-top: 6px solid #4f7a3a; } #fidAvecCle.carteC { border-top: 6px solid var(--brun); }
   .bandeau { text-align: center; font-weight: 700; padding: 8px; border-radius: 10px; margin-bottom: 6px; color: #fff; }
@@ -61,7 +64,7 @@
   .opt { border: 1px solid var(--creme2); border-radius: 14px; padding: 14px; margin-top: 12px; background: #fff; }
   .opt.on { border-color: var(--caramel); background: #fffaf2; }
   .opt-tete { display: flex; align-items: center; gap: 10px; }
-  .opt-tete b { flex: 1; font-size: 1.02rem; }
+  .opt-tete b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 1.02rem; }
   .opt-corps { margin-top: 6px; } .opt:not(.on) .opt-corps { display: none; }
   .switch { position: relative; width: 52px; height: 30px; flex: none; }
   .switch input { opacity: 0; width: 0; height: 0; }
@@ -495,6 +498,7 @@ async function demarrer(u) {
 // ================= Menu =================
 document.querySelectorAll('.menu button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.menu button').forEach(x => x.classList.toggle('actif', x === b));
+  const m = b.parentElement; m.scrollTo({left: b.offsetLeft - (m.clientWidth - b.offsetWidth) / 2, behavior: 'smooth'});   // onglet choisi toujours entier
   document.querySelectorAll('#e-app .vue').forEach(v => v.classList.toggle('active', v.id === 'p-' + b.dataset.p));
 });
 

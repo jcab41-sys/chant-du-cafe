@@ -92,6 +92,57 @@
   .icones button { font-size: 1.4rem; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--creme2); background: #fff; }
   .icones button.actif { border: 2px solid var(--caramel); background: #fbf1e4; }
   .retourTheme { background: none; border: 0; color: var(--caramel); font-weight: 600; padding: 6px 0; font-size: 1rem; }
+  /* Prise de commande et caisse */
+  .cm-onglets { display: flex; gap: 8px; padding: 12px 18px 0; }
+  .cm-onglets button { flex: 1; border: 1px solid var(--creme2); border-radius: 12px; padding: 12px 8px; min-height: 48px; background: #fff; color: var(--brun); font-weight: 600; }
+  .cm-onglets button.on { background: var(--brun); color: #fff; }
+  .badge[hidden] { display: none; }
+  .badge.rouge { background: #c53b3b; color: #fff; }
+  #cmCaisse, .caisse #cmPrise { display: none; } .caisse #cmCaisse { display: block; }
+  @media (min-width: 1000px) { .cm-onglets { display: none; } .cm-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; max-width: 1300px; margin: 0 auto; } #cmPrise, #cmCaisse, .caisse #cmPrise { display: block; } }
+  #p-cmd button { touch-action: manipulation; }
+  .cm-etape { font-weight: 700; margin: 16px 0 8px; color: var(--brun); }
+  .cm-lieux { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .cm-lieux button { border: 2px solid var(--creme2); background: var(--creme); border-radius: 999px; padding: 8px 16px; min-height: 48px; font-weight: 600; color: var(--brun); }
+  .cm-lieux button.on { background: #96602f; border-color: #96602f; color: #fff; }
+  .cm-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+  .cm-tables button { min-height: 56px; border-radius: 12px; border: 2px solid var(--creme2); background: var(--creme); font-weight: 700; font-size: 1.1rem; color: var(--brun); overflow-wrap: anywhere; }
+  .cm-tables .occ { border-color: var(--caramel); box-shadow: inset 0 -6px 0 var(--caramel); }
+  .cm-lien { border: 2px solid var(--creme2); background: #fff; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-weight: 600; color: var(--brun); }
+  .cm-choix { display: flex; align-items: center; gap: 10px; background: var(--creme); border-radius: 14px; padding: 8px 8px 8px 16px; }
+  .cm-choix b { flex: 1; font-size: 1.15rem; } .cm-choix.modif { background: #ffe7a8; }
+  .cm-deja { border: 2px solid var(--caramel); border-radius: 14px; padding: 12px; margin-top: 10px; }
+  .cm-tour { padding: 8px 0; border-top: 1px dotted var(--creme2); }
+  .cm-haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .88rem; color: var(--doux); } .cm-haut button { flex: none; }
+  .cm-tour ul, #cmLignes { list-style: none; margin: 4px 0; padding: 0; }
+  .cm-tour li, #cmLignes li, .cm-tot { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+  .cm-tour li span:last-child, #cmLignes li span:last-child, .cm-tot span:last-child { white-space: nowrap; flex: none; }
+  .cm-tot { font-weight: 700; font-size: 1.12rem; }
+  .cm-mot { background: #ffe7a8; border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-weight: 600; overflow-wrap: anywhere; }
+  .cm-edit { border: 2px dashed var(--caramel); border-radius: 14px; padding: 12px; margin-top: 10px; }
+  .cm-edit form { display: flex; gap: 8px; margin: 8px 0 12px; } .cm-edit form input { flex: 1; min-width: 0; font-size: 16px; }
+  .cm-edit form button { flex: none; border: 0; border-radius: 12px; background: var(--brun); color: #fff; font-weight: 700; padding: 0 14px; min-height: 48px; }
+  .cm-edit .cm-tables button { border-color: #c53b3b; font-size: 1rem; }
+  .cm-sup { border: 0; background: none; color: #a33; font-weight: 700; min-height: 44px; padding: 0; text-align: left; }
+  #cmProduits .tuiles { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); padding: 0; } #cmProduits .tuile { position: relative; }
+  .cm-pris { position: absolute; top: 8px; right: 8px; background: #96602f; color: #fff; border-radius: 999px; font-size: .85rem; padding: 0 8px; }
+  .cm-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .cm-chips button { flex: none; border: 1px solid var(--creme2); background: var(--creme); border-radius: 999px; padding: 8px 14px; min-height: 44px; white-space: nowrap; color: var(--brun); }
+  .cm-chips button.on { background: var(--brun); color: #fff; }
+  .cm-nav { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+  .cm-nav select { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; min-height: 48px; border: 2px solid var(--caramel); border-radius: 12px; }
+  .cm-arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 24px; }
+  .cm-art { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dotted #cfbb9c; } .cm-art.disabled { opacity: .5; }
+  .cm-art .n { flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 4px 0; min-height: 48px; color: var(--texte); }
+  .cm-art small { display: block; color: var(--doux); font-size: .88rem; } .cm-art.on b { color: #96602f; }
+  .cm-pas { display: flex; align-items: center; gap: 4px; flex: none; } .cm-pas output { width: 30px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+  .cm-pas button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--creme); color: var(--brun); font-size: 1.4rem; font-weight: 700; } .cm-pas .plus { background: var(--brun); color: #fff; }
+  .cm-panier { position: sticky; bottom: 0; margin: 16px -20px -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--brun); color: var(--creme); border-radius: 0 0 16px 16px; }
+  .cm-panier[hidden] { display: none; } #cmLignes { max-height: 96px; overflow: auto; font-size: .95rem; } #cmNote { font-size: 16px; margin-top: 4px; }
+  .cm-panier .btn { margin-top: 8px; min-height: 52px; background: #96602f; } .cm-ote { border: 0; background: none; color: #ffb4a8; font-weight: 700; }
+  .cm-cmd { border: 2px solid var(--creme2); border-radius: 16px; padding: 14px; margin-top: 12px; background: #fffaf2; } .cm-cmd h3 { font-family: var(--titre); color: var(--brun); margin: 0 0 6px; font-size: 1.3rem; }
+  .btn.vert { background: #4f7a3a; }
+  .toast { top: 76px; bottom: auto; pointer-events: none; width: max-content; max-width: 90vw; }
   @media print { body * { visibility: hidden; } #affiche, #affiche * { visibility: visible; } #affiche { position: absolute; inset: 0; } }
 </style>
 </head>
@@ -136,6 +187,7 @@
 <div id="e-app" hidden>
 <nav class="menu">
   <button class="actif" data-p="fid">🎟️ Fidélité</button>
+  <button data-p="cmd">📝 Commandes <span id="nbCmd" class="badge rouge" hidden></span></button>
   <button data-p="carte">✏️ Carte</button>
   <button data-p="options">⚙️ Options</button>
   <button data-p="recompenses">🧾 Récompenses</button>
@@ -171,6 +223,25 @@
     <div class="qrzone"><div id="qrFid"></div><div class="barre"><i id="barre"></i></div></div>
     <p class="note" style="text-align:center" id="fidAide"></p>
     <button class="btn clair" id="btnNouvelleCle" data-admin style="color:#a33">Remplacer la clé (si elle a été volée)</button>
+  </div>
+</section>
+
+<section class="vue" id="p-cmd">
+  <div class="cm-onglets"><button id="cmOngPrise" class="on">📝 Prendre</button><button id="cmOngCaisse">💶 Caisse <span id="nbCaisse" class="badge rouge" hidden></span></button></div>
+  <p class="note ko" id="cmErreur" style="text-align:center" hidden></p>
+  <div class="cm-cols">
+    <div class="bloc" id="cmPrise">
+      <h2>📝 Prendre une commande</h2>
+      <div class="cm-etape">1. Endroit et table</div><div id="cmOu"></div>
+      <div class="cm-etape">2. Produits</div><div id="cmProduits"></div>
+      <div class="cm-panier" id="cmPanier" hidden>
+        <ul id="cmLignes"></ul>
+        <div class="cm-tot"><span id="cmResume"></span><span id="cmTotal"></span></div>
+        <input id="cmNote" maxlength="200" placeholder="📝 Note (ex : sans sucre)" aria-label="Note pour la commande" autocomplete="off">
+        <button class="btn" id="cmEnvoyer"></button>
+      </div>
+    </div>
+    <div class="bloc" id="cmCaisse"><h2>💶 Commandes reçues</h2><div id="cmCommandes"></div></div>
   </div>
 </section>
 
@@ -340,6 +411,7 @@ if (!cfg || !cfg.projectId) { ecran('e-config'); throw new Error('Firebase non c
 const {initializeApp} = await import(FB + 'firebase-app.js');
 const A = await import(FB + 'firebase-auth.js');
 const F = await import(FB + 'firebase-firestore.js');
+const {demarrerCommandes, arreterCommandes} = await import('./commandes.js');
 const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app);
 
 const lireDoc = async chemin => { const s = await F.getDoc(F.doc(db, chemin)); return s.exists() ? JSON.parse(s.data().json) : null; };
@@ -355,7 +427,7 @@ const messageErreur = e => ({
 let role = null, moi = null, carte = null, edit = null, modifie = false, photosModif = new Set();
 
 // ================= Connexion =================
-document.querySelectorAll('[data-deco]').forEach(b => b.onclick = async () => { localStorage.removeItem('cdc_cle'); await A.signOut(auth); });
+document.querySelectorAll('[data-deco]').forEach(b => b.onclick = async () => { localStorage.removeItem('cdc_cle'); arreterCommandes(); await A.signOut(auth); });
 $('btnLogin').onclick = async () => {
   $('lEtat').textContent = 'Connexion…';
   try { await A.signInWithEmailAndPassword(auth, $('lEmail').value.trim(), $('lMdp').value); $('lEtat').textContent = ''; }
@@ -395,7 +467,7 @@ $('btnInit').onclick = async () => {
   }
 };
 
-A.onAuthStateChanged(auth, u => { if (u) demarrer(u); else { role = null; ecran('e-login'); $('qui').textContent = ''; } });
+A.onAuthStateChanged(auth, u => { if (u) demarrer(u); else { role = null; arreterCommandes(); ecran('e-login'); $('qui').textContent = ''; } });
 
 async function demarrer(u) {
   try {
@@ -416,6 +488,7 @@ async function demarrer(u) {
   chargerRecompenses();
   chargerIdees();
   chargerStats();
+  demarrerCommandes({F, db, toast, messageErreur});
   if (estAdmin) chargerEquipe();
 }
 
@@ -966,6 +1039,10 @@ const AIDE = [
   ['☕ Au comptoir : fidélité', 'Cadeau d\'anniversaire', `Si l'option est allumée : le client touche <b>🎁 Utiliser mon cadeau</b> (onglet Fidélité de son appli), donne son nom et son e-mail. Toi : onglet Fidélité → <b>🎂 Anniv.</b>, le client scanne. Une seule fois par an.`],
   ['☕ Au comptoir : fidélité', 'Parrainage', `Quand un client vient avec un ami qu'il a parrainé : donne <b>1 tampon Consommations</b> au parrain (Fidélité → ☕ Consommations → Tampons).`],
   ['☕ Au comptoir : fidélité', 'Le client n\'arrive pas à scanner', `<ul><li>Monte la <b>luminosité</b> de ton écran au maximum.</li><li>Le client tient son téléphone à 20-30 cm.</li><li>« Code expiré » : attends le nouveau code (il change toutes les 20 s).</li><li>Bouton gris chez le client : il ferme complètement l'appli et la rouvre.</li></ul>`],
+  ['📝 Les commandes', 'Prendre une commande', `Onglet <b>📝 Commandes</b> → touche l'endroit, puis la table → choisis un thème → <b>+</b> et <b>−</b> pour les quantités (toucher le nom en ajoute 1) → une note si besoin → <b>✅ Envoyer la commande</b>.`],
+  ['📝 Les commandes', 'Modifier une commande, ou les clients recommandent', `Touche la même table (elle est soulignée). Pour corriger : <b>✏️ Modifier</b>. S'ils recommandent : choisis les produits, puis <b>➕ Ajouter à la commande</b>. Tout reste sur une seule commande.`],
+  ['📝 Les commandes', 'La caisse sur un autre ordinateur', `Ouvre l'espace gérant sur cet ordinateur, onglet <b>📝 Commandes</b> → <b>💶 Caisse</b>. Les commandes arrivent toutes seules, avec un petit son (touche la page une fois pour l'autoriser). Quand la table a payé : <b>✔ Table payée</b> → « Voulez-vous supprimer la commande ? » → OK. Après, la commande est effacée pour de bon.`],
+  ['📝 Les commandes', 'Ajouter, enlever ou renommer tables et endroits', `Onglet <b>📝 Commandes</b> → <b>⚙️ Modifier endroits et tables</b>. C'est le même réglage pour toute l'équipe.`],
   ['✏️ La carte et les infos', 'Changer un prix, ajouter ou retirer un article', `Onglet <b>✏️ Carte</b> → section « La carte » → touche le <b>thème</b> (ex : ☕ Boissons chaudes). Modifie, puis touche <b>📤 Publier les changements</b> en bas. C'est visible tout de suite chez les clients.`],
   ['✏️ La carte et les infos', 'Créer un nouveau thème (ex : crêpes)', `Onglet <b>✏️ Carte</b> → « La carte » → tuile <b>➕ Nouveau thème</b> → écris le nom → choisis l'icône (ex : 🥞) → <b>➕ Ajouter un article</b> pour chaque sorte, avec son prix → <b>📤 Publier</b>. « ◀ Avancer » / « Reculer ▶ » change sa place dans la liste.`],
   ['✏️ La carte et les infos', 'Un produit n\'est plus disponible aujourd\'hui', `Onglet <b>✏️ Carte</b> → coche <b>Épuisé</b> sous l'article → <b>Publier</b>. Il apparaît grisé chez le client. Décoche quand il revient.`],

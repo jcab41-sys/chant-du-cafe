@@ -8,14 +8,21 @@ service cloud.firestore {
     function admin() { return equipe() && get(roleDoc()).data.role == 'admin'; }
     function initFaite() { return exists(/databases/$(db)/documents/site/init); }
 
-    // carte, infosModo, options : toute l'équipe ; infos, fidelite, cleFidelite : administrateur seulement
+    // carte, infosModo, options, tables : toute l'équipe ; infos, fidelite, cleFidelite : administrateur seulement
     match /site/{d} {
       allow read: if d != 'cleFidelite' || equipe();
-      allow create, update: if (d in ['carte', 'infosModo', 'options'] && equipe())
+      allow create, update: if (d in ['carte', 'infosModo', 'options', 'tables'] && equipe())
                             || (d in ['infos', 'fidelite', 'cleFidelite'] && admin())
                             || (d == 'init' && connecte() && !initFaite()
                                 && getAfter(roleDoc()).data.role == 'admin');
       allow delete: if false;
+    }
+
+    // Commandes en cours : l'équipe seulement (une par table, effacée quand la table a payé)
+    match /commandes/{id} {
+      allow read, delete: if equipe();
+      allow create, update: if equipe() && request.resource.data.keys().hasOnly(['json'])
+                            && request.resource.data.json is string && request.resource.data.json.size() < 100000;
     }
 
     match /photos/{id} {

@@ -5,6 +5,7 @@ Appli web installable (Android et iPhone) : la carte, la carte de fidélité et 
 - `index.html` : l'appli des clients (carte, fidélité, infos, photos, Instagram)
 - `site/index.html` : le site internet (lit les mêmes données que l'appli)
 - `gerant.html` : l'espace gérant, avec comptes (administrateur et modérateurs)
+- `commandes.js` : prise de commande et caisse (onglet 📝 Commandes de l'espace gérant ; `gerant.html#caisse` ouvre directement la caisse)
 - `firebase-config.js` : configuration Firebase (comptes et données)
 - `firestore.rules` : règles de sécurité à coller dans Firebase
 - `carte.json` : carte de départ (importée dans Firebase à la première installation, et secours si Firebase n'est pas configuré)
@@ -18,6 +19,7 @@ Site internet : https://jcab41-sys.github.io/chant-du-cafe/site/ (mêmes donnée
 | Carte : prix, articles, épuisé | ✔ | ✔ |
 | Annonce et horaires | ✔ | ✔ |
 | Photos et publications Instagram | ✔ | ✔ |
+| Prendre les commandes, caisse, tables et endroits | ✔ | ✔ |
 | Donner des tampons / valider une récompense | ✔ | ✔ |
 | Nom, adresse, téléphone, lien Instagram | ✔ | |
 | Réglages fidélité (nombre de tampons, récompense, clé) | ✔ | |

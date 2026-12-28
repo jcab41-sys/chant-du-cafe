@@ -30,7 +30,10 @@
     <div class="tuiles" id="tuilesThemes"></div>
   </div>
   <nav class="chips" id="chips" hidden></nav>
-  <button class="retour-themes" id="retourThemes" hidden>‹ Tous les thèmes</button>
+  <div class="nav-themes" id="navThemes" hidden>
+    <select id="menuThemes" aria-label="Choisir un thème"></select>
+    <button class="retour-themes" id="retourThemes">‹ Tuiles</button>
+  </div>
   <div id="carte"><p style="padding:20px">Chargement de la carte…</p></div>
   <div id="vracZone"></div>
 </section>
@@ -180,7 +183,7 @@ let themeClient = null;
 function appliquerTheme() {
   const t = themeClient, accueil = t === null;
   if (!accueil && !document.querySelector(`[data-theme="${t}"].categorie, #vrac[data-theme="${t}"]`)) { themeClient = null; return appliquerTheme(); }
-  $('accueilThemes').hidden = !accueil; $('chips').hidden = accueil; $('retourThemes').hidden = accueil;
+  $('accueilThemes').hidden = !accueil; $('chips').hidden = accueil; $('navThemes').hidden = accueil; if (!accueil) $('menuThemes').value = t;
   document.querySelectorAll('#carte .categorie, #vracZone .categorie').forEach(s => s.hidden = accueil || s.dataset.theme !== t);
   document.querySelectorAll('#chips button').forEach(b => {
     b.classList.toggle('actif', b.dataset.theme === t);
@@ -193,6 +196,7 @@ function choisirTheme(t) {
 }
 $('tuilesThemes').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) choisirTheme(b.dataset.theme); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) choisirTheme(b.dataset.theme); });
+$('menuThemes').onchange = e => choisirTheme(e.target.value);
 $('retourThemes').onclick = () => history.back();
 window.addEventListener('popstate', e => { themeClient = (e.state && e.state.theme) || null; appliquerTheme(); window.scrollTo(0, 0); });
 
@@ -210,6 +214,7 @@ function afficherCarte() {
   $('tuilesThemes').innerHTML = themes.map(t => `<button class="tuile" data-theme="${t.id}"><span class="ic">${t.ic}</span>
     <b>${CDC.esc(t.titre)}</b><small>${t.n} choix</small></button>`).join('');
   $('chips').innerHTML = themes.map(t => `<button data-theme="${t.id}">${t.ic} ${CDC.esc(t.titre)}</button>`).join('');
+  $('menuThemes').innerHTML = themes.map(t => `<option value="${t.id}">${t.ic} ${CDC.esc(t.titre)}</option>`).join('');
   afficherOptions(opt, vrac);
   $('carte').innerHTML = cats.map((c, k) => `
     <section class="categorie" id="cat${k}" data-theme="${k}">

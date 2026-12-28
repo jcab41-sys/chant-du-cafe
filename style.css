@@ -129,7 +129,9 @@ a { color: var(--caramel); }
 .tuile small { color: var(--doux); }
 .chips button { flex: none; color: var(--brun); background: #fff; border: 1px solid var(--creme2); border-radius: 999px; padding: 7px 13px; font-size: .9rem; white-space: nowrap; }
 .chips button.actif { background: var(--brun); color: #fff; border-color: var(--brun); }
-.retour-themes { background: none; border: 0; color: var(--caramel); font-weight: 600; font-size: 1rem; padding: 12px 18px 0; }
+.nav-themes { display: flex; gap: 12px; align-items: center; padding: 12px 18px 0; } .nav-themes[hidden] { display: none; }
+.nav-themes select { flex: 1; min-width: 0; font: inherit; font-weight: 600; min-height: 46px; padding: 8px 12px; border: 2px solid var(--caramel); border-radius: 12px; background: #fff; color: var(--brun); }
+.retour-themes { flex: none; background: none; border: 0; color: var(--caramel); font-weight: 600; font-size: 1rem; min-height: 44px; padding: 0; }
 #accueilThemes .plat { margin-top: 14px; }
 
 /* Animations de saison */

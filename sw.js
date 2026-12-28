@@ -1,5 +1,5 @@
 // Service worker : l'appli marche hors connexion, la carte est toujours rechargée en priorité depuis le réseau
-const VERSION = 'cdc-v17';
+const VERSION = 'cdc-v18';
 const COQUILLE = ['./', 'index.html', 'commun.js', 'saisons.js', 'firebase-config.js', 'style.css', 'manifest.webmanifest',
   'lib/jsQR.js', 'lib/qrcode.js', 'img/grains.jpg', 'img/sachet.png', 'img/icon-192.png', 'img/icon-512.png'];
 

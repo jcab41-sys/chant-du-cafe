@@ -147,6 +147,14 @@ a { color: var(--caramel); }
 .guirlande i:nth-child(4n+3) { background: #43a047; color: #43a047; }
 .guirlande i:nth-child(4n) { background: #1e88e5; color: #1e88e5; }
 @keyframes clignote { 50% { opacity: .25; box-shadow: none; } }
+/* Messages qui défilent (Nouvel An) */
+.saison-bandeau { display: flex; overflow: hidden; background: var(--brun-f); font-weight: 700; font-size: 1.12rem; white-space: nowrap; }
+.saison-bandeau div { flex: none; display: flex; min-width: 100%; justify-content: space-around; animation: defile 26s linear infinite; }
+.saison-bandeau span { padding: 11px 22px; color: #ffd34d; }
+.saison-bandeau span:nth-child(5n+2) { color: #ff8fc0; } .saison-bandeau span:nth-child(5n+3) { color: #6fe3f0; }
+.saison-bandeau span:nth-child(5n+4) { color: #ffa45c; } .saison-bandeau span:nth-child(5n) { color: #a4ec7a; }
+@keyframes defile { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .saison-bandeau { overflow-x: auto; } .saison-bandeau div { animation: none; } .saison-bandeau div + div { display: none; } }
 @media (prefers-reduced-motion: reduce) { .saison-deco .g, .saison-deco .d, .guirlande i { animation: none; } }
 
 /* Fenêtre de question */

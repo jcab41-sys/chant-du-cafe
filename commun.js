@@ -121,7 +121,7 @@ const CDC = {
       avis: {actif: false, lien: ''},
       wifi: {actif: true, reseau: 'le-chant-du-cafe', motdepasse: 'lechantducafe'},
       idees: {actif: false},
-      animation: {actif: false, theme: 'noel'}
+      animation: {actif: false, theme: 'noel', nouvelAn: 15}
     };
     for (const k in d) d[k] = {...d[k], ...(o[k] || {})};
     return d;

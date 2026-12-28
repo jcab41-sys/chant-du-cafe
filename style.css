@@ -32,6 +32,7 @@ a { color: var(--caramel); }
 /* Carte */
 .chips { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px;
   background: var(--creme); border-bottom: 1px solid var(--creme2); scrollbar-width: none; }
+.chips[hidden] { display: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chips a { flex: none; text-decoration: none; color: var(--brun); background: #fff; border: 1px solid var(--creme2);
   border-radius: 999px; padding: 6px 13px; font-size: .88rem; white-space: nowrap; }
